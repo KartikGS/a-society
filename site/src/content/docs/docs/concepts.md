@@ -3,6 +3,9 @@ title: Concepts
 description: Mental models for a-docs, roles, workflows, flows, the backward pass, and why A-Society uses multiple agents instead of one.
 sources:
   - "Concepts: a-docs/project-information/vision.md, a-docs/workflow/main.yaml, runtime/contracts/"
+  - "Work delegation rule: general/instructions/agents.md (authoritative; this page summarizes)"
+  - "Domain summaries: general/instructions/roles/ownership.md (authoritative)"
+  - "Lead-level path and workflow parts: runtime/contracts/workflow.md (authoritative; this page summarizes)"
   - "Feedback location and submission: runtime/INVOCATION.md (authoritative)"
 ---
 
@@ -48,6 +51,14 @@ Roles exist because **different types of expertise produce different perspective
 
 Roles are not agents you instantiate yourself. The runtime manages which role is active and delivers that role's required context for the current node.
 
+### Work is delegated by domain
+
+Every role decides at its own level and hands work below that level to the role that owns it:
+
+- **The Owner routes from the docs.** It talks your request through with you based on what the project's docs say, picks the **domain leads** the work belongs to, and states what each must achieve. A domain lead is a role the Owner hands work to, such as a design authority or a documentation steward. When the docs don't answer a question, a role asks the role that owns the answer instead of investigating that domain itself.
+- **Each lead plans its own part.** It decides how its work is split among the roles under it and adds those steps to the flow.
+- **Work is checked once and reviewed once.** When nothing goes wrong, a piece of work is checked only by the role that did it and by its reviewer. Roles above the reviewer rely on the reported result. When a check finds a problem, the roles go back and forth until it is fixed.
+
 ### The `roles/` folder
 
 Each role in `a-docs/roles/` is a subfolder named in kebab-case after the role. Every role folder must contain exactly three files:
@@ -55,7 +66,7 @@ Each role in `a-docs/roles/` is a subfolder named in kebab-case after the role. 
 | File | Purpose |
 |---|---|
 | `main.md` | The role's identity, responsibilities, constraints, and working style |
-| `ownership.yaml` | The file surfaces this role owns — paths or directories the role is responsible for keeping accurate |
+| `ownership.yaml` | The file surfaces this role owns — paths or directories the role is responsible for keeping accurate. A domain lead's file also holds its domain summary. |
 | `required-readings.yaml` | The `a-docs/` variables the runtime loads into the agent's context at session start |
 
 ### System prompt injection
@@ -72,6 +83,10 @@ Required readings are specified as index variables (e.g. `$MY_PROJECT_VISION`) r
 
 Each role's `ownership.yaml` declares a list of surfaces — file paths or directory prefixes the role owns. The runtime validates at health-check time that every tracked file in the project is covered by at least one role's ownership surface. Any file not claimed by a role is flagged as an error. This prevents responsibility gaps from forming silently.
 
+### Domain summaries
+
+Each domain lead keeps a `summary` field in its own `ownership.yaml`: a few plain sentences on what its domain provides today, which roles work under it, and where the domain ends if a neighbor is easy to confuse with it. The lead updates it when finished work changes what the domain provides. The Owner loads every lead's ownership file at startup and routes requests from these summaries, so it doesn't have to read a domain's work to decide where a request goes. The runtime's ownership check reads only `surfaces`.
+
 ### Non-overlapping required readings
 
 The runtime also checks that node-level `required_readings` (per-node context declared in `workflow.yaml`) do not duplicate files already loaded as part of a role's startup context. If a workflow node requests a variable that the role's `required-readings.yaml` already covers, the runtime flags it as a redundant injection error. This keeps the context bundle minimal and avoids confusion from repeated injections.
@@ -80,14 +95,19 @@ The runtime also checks that node-level `required_readings` (per-node context de
 
 ## What are workflows?
 
-A workflow is the **designed process** by which agents with different expertise collaborate on a unit of work. A-Society uses two workflow YAML surfaces:
+A workflow is the **designed process** by which agents with different expertise collaborate on a unit of work. A-Society uses three kinds of workflow YAML file:
 
-| Surface | Purpose |
+| File | Purpose |
 |---|---|
 | `a-docs/workflow/main.yaml` | The canonical workflow definition: the standing workflow map and node-contract source for the project. |
-| `.a-society/state/{project}/{flow-id}/record/workflow.yaml` | The record workflow snapshot: the active flow's topology, limited to the nodes and edges this flow traverses or may still traverse. |
+| `.a-society/state/{project}/{flow-id}/record/workflow.yaml` | The flow's **lead level**: which domain leads take part, how their parts join, and the Owner checkpoints. Only Owner nodes change it. |
+| `.a-society/state/{project}/{flow-id}/record/workflow-parts/<node-id>.yaml` | A **workflow part**: the steps one node adds below itself, for example a domain lead bringing in the roles under it. Only that node writes it. |
 
-When both files exist, the runtime resolves node contracts by `node.id`: it starts with the canonical node and applies any fields present on the matching record-snapshot node as overrides. The record snapshot's `edges` are authoritative for the active flow.
+The runtime combines `workflow.yaml` with every part into the flow's workflow, and routes, validates, draws the graph, and orders the backward pass from that combined workflow. It resolves node contracts by `node.id`: it starts with the canonical node and applies any fields present on the matching flow node as overrides. The flow's `edges` are authoritative for the active flow.
+
+### How a lead shapes its part
+
+A lead writes its part before it hands off into that part. The part ends at the same nodes the lead itself hands off to. Changing those end points, or bringing in an Owner node, goes back to the Owner. A lead may revise its part later, but it can't remove nodes or edges the flow has already used. Because each part has its own file, two leads working in parallel never overwrite each other. The runtime checks every change to a workflow file: in API mode a bad write is rejected before it lands, and in agent mode the role gets a repair message before its handoff is applied. Full rules: [runtime workflow contract](https://github.com/KartikGS/a-society/blob/main/runtime/contracts/workflow.md).
 
 ### Workflow-level keys
 
@@ -154,7 +174,7 @@ A flow is a single unit of work routed through the workflow. It has:
 
 - A **record folder** in `.a-society/state/{project}/{flow-id}/record/` with a unique timestamp ID
 - A `record.yaml` with the flow ID, name, and summary
-- A `workflow.yaml` representing the active forward-pass path
+- A `workflow.yaml` with the flow's lead-level path, and a `workflow-parts/` folder for any parts leads add
 - Artifact files produced during the flow
 
 The forward pass is the work-delivery phase. The backward pass is the reflection phase.
@@ -178,7 +198,7 @@ A node can only hand off to its direct neighbors — immediate successors (forwa
 
 | Signal | When to use |
 |---|---|
-| `forward-pass-closed` | The terminal node confirms all touched surfaces are accounted for and the forward pass is done |
+| `forward-pass-closed` | The last Owner node closes the forward pass once the roles' reports account for every touched surface |
 | `prompt-human` | The node needs human input before it can continue — the node pauses and waits |
 | `await-handoff` | The node has sent a backward correction to a predecessor and is now waiting for the revised forward handoff in return |
 
@@ -227,7 +247,7 @@ Meta-analysis sessions continue from the role's existing forward-pass session, s
 
 ### Graph-based vs parallel mode
 
-**Graph-based** — the runtime computes the backward-pass order from the flow's `workflow.yaml`. Roles run in reverse order of their first appearance in the forward pass: roles that ran later go first, earlier roles go later. As each role completes its findings session, those findings are injected into its direct predecessors in the forward-pass role graph when they run. Each role sees the findings from its immediate downstream neighbors — not the full set of all findings.
+**Graph-based** — the runtime computes the backward-pass order from the flow's workflow (`workflow.yaml` combined with its parts). Roles run in reverse order of their first appearance in the forward pass: roles that ran later go first, earlier roles go later. As each role completes its findings session, those findings are injected into its direct predecessors in the forward-pass role graph when they run. Each role sees the findings from its immediate downstream neighbors — not the full set of all findings.
 
 **Parallel** — all non-Owner roles run their findings sessions concurrently, with no cross-injection between peers. After all of them complete, the Owner runs with all non-Owner findings injected.
 

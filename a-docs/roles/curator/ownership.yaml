@@ -1,4 +1,14 @@
 role: curator
+summary: >-
+  The reusable library in general/: instructions and templates every project
+  can adopt, plus content for executable projects under
+  general/project-types/executable/. Projects receive it at initialization and
+  through Update. Also A-Society's documentation plumbing: the two path
+  indexes, the conversation templates, the improvement-protocol docs, the
+  version record (shared with the Owner), and inbound feedback reports. No
+  roles work under the Curator. The public site belongs to the Technical
+  Writer; workflow, coordination, and role-ownership policy belong to the
+  Owner; runtime contracts belong to the executable domain.
 surfaces:
   - path: general/
     scope: "Reusable library stewardship and truth ownership for all general/ surfaces"

@@ -23,7 +23,7 @@ The permanent definition expresses the reusable workflow shape. The record snaps
 
 **2. Deterministic active-path execution.** Backward-pass planning and active-flow routing derive role order from the same record snapshot the forward pass executes from.
 
-**3. Dynamic routing compatibility.** If a project later introduces workflow-authority intermediaries or more dynamic route shaping, the active record snapshot can be updated without requiring the runtime to reconstruct intent from prose.
+**3. Lead-shaped paths.** Domain leads add their own parts of the active flow, as the runtime workflow contract defines, so the runtime never has to reconstruct the path from prose.
 
 ---
 
@@ -32,7 +32,7 @@ The permanent definition expresses the reusable workflow shape. The record snaps
 Use these conventions:
 
 - **Permanent workflow definition:** `workflow/main.yaml`
-- **Record snapshot:** `.a-society/state/<project>/<flow-id>/record/workflow.yaml`
+- **Record snapshot:** `.a-society/state/<project>/<flow-id>/record/workflow.yaml` — the flow's lead-level path. Each domain lead's part of the flow is kept beside it, and the runtime combines them, as the runtime workflow contract defines.
 
 ---
 
@@ -54,12 +54,14 @@ The runtime workflow contract is the single source for:
 
 Use the runtime workflow contract's full schema as needed. This is the reusable source that explains the workflow's standing node contracts, behavioral node flags, and session model.
 
+In each domain lead's node, include a `work` bullet that names the runtime workflow contract — for example, "When your part needs nodes below you, add them following the runtime workflow contract before handing off." The runtime delivers the contract at node entry when a node's work names it, and a lead needs it to shape its part.
+
 ### Record-folder `workflow.yaml`
 
 Use the runtime workflow contract's record-snapshot rules, and scope the snapshot to the active flow instance:
 
 - include only the nodes and edges the flow actually traverses or may still traverse
-- treat the record snapshot as authoritative for runtime topology and handoff routing in that instance
+- treat the record snapshot, combined with the leads' parts, as authoritative for runtime topology and handoff routing in that instance
 - omit node-contract fields unless the active flow needs an explicit per-flow override beyond the permanent definition
 
 ---
@@ -73,11 +75,12 @@ Update the permanent YAML definition when:
 - a node contract changes
 - a node behavioral flag or session-model rule changes
 
-Update the record snapshot when:
+The Owner updates the record snapshot when:
 
-- the active flow path changes mid-flow
-- a workflow-authority role adds future nodes that were not knowable at intake
+- the lead-level path changes mid-flow
 - the active flow needs a node-level override for an unvisited future node beyond the permanent definition
+
+A domain lead adds or revises its own part of the flow when it needs nodes below itself. It changes only that part; only the Owner changes the lead-level path.
 
 Do not edit already visited node overrides in the record snapshot unless the project explicitly allows that kind of mutation and records the reason.
 

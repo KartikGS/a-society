@@ -1,4 +1,14 @@
 role: technical-writer
+summary: >-
+  The public documentation site at a-society.dev, built from site/: pages that
+  take a first-time operator from deciding whether to install A-Society to
+  running a first flow, plus the site's build, its CI check, and serving the
+  install script at its public URL. No roles work under the Technical Writer.
+  The site summarizes and links to the standing references other roles own,
+  such as the operator reference (INVOCATION.md), the executable architecture,
+  and the README, rather than replacing them. The install script's content
+  belongs to the Orchestration Developer, and outreach belongs to the Marketing
+  Lead.
 surfaces:
   - path: a-docs/roles/technical-writer/
     scope: "Technical Writer role truth, support-doc truth, startup-context file, and ownership file"

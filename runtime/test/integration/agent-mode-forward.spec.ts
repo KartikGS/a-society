@@ -15,6 +15,8 @@
  *  9. Host model gate: auto → host default; manual → park, then the selection's flags;
  *     a project default wins over a per-flow selection
  * 10. Streaming: token deltas reach the transcript once, blocks separated by a blank line
+ * 11. Workflow parts after a turn: own invalid part, non-Owner workflow.yaml edit, stray
+ *     entries, one repair per attempt, and attribution of another node's file changes
  */
 
 import fs from 'node:fs';
@@ -31,7 +33,10 @@ import { saveHostModelSelection } from '../../src/orchestration/host-role-model.
 import { saveProjectSettings } from '../../src/projects/project-settings-store.js';
 import { defaultProjectSettings } from '../../shared/project-settings.js';
 import { clearProbeCache } from '../../src/providers/host-agents/version.js';
-import { HOST_RECOVERY_PREAMBLE, HOST_SYSTEM_PROMPT_FILE } from '../../src/common/host-role-turn.js';
+import crypto from 'node:crypto';
+import { HOST_RECOVERY_PREAMBLE, HOST_SYSTEM_PROMPT_FILE, createHostTurnExecutor } from '../../src/common/host-role-turn.js';
+import { noteAcceptedWorkflowFile, resetAcceptedWorkflowFiles } from '../../src/tools/workflow-write-validation.js';
+import type { RoleSession, RuntimeMessageParam } from '../../src/common/types.js';
 import { CONSENT_CHECK_RESULT, CURRENT_FLOW_STATE_VERSION, defaultConsentState } from '../../src/common/types.js';
 import type { ConsentCheckRequest, ConsentCheckResult, ConsentGate, ConsentRequest, FlowRun } from '../../src/common/types.js';
 import { AWAITING_HUMAN_REASON, CONSENT_RESPONSE_DECISION } from '../../shared/protocol-constants.js';
@@ -206,6 +211,7 @@ beforeEach(() => {
 
 afterEach(() => {
   process.env = { ...savedEnv };
+  resetAcceptedWorkflowFiles();
 });
 
 afterAll(() => {
@@ -550,5 +556,206 @@ describe('agent mode forward pass', { timeout: 30_000 }, () => {
     await runUntil(awaitingFor('owner-intake', AWAITING_HUMAN_REASON.PROMPT_HUMAN));
 
     expect(session('owner').transcriptHistory.at(-1)).toEqual({ role: 'assistant', content: `Looking.\n\n${PROMPT_HUMAN}` });
+  });
+});
+
+describe('agent mode workflow parts', { timeout: 30_000 }, () => {
+  // owner-intake fans out to ta and curator; both hand off to owner-closure.
+  const partsWorkflow = `workflow:
+  name: host-flow
+  nodes:
+    - id: owner-intake
+      role: owner
+    - id: ta
+      role: ta
+    - id: curator
+      role: curator
+    - id: owner-closure
+      role: owner
+  edges:
+    - from: owner-intake
+      to: ta
+    - from: owner-intake
+      to: curator
+    - from: ta
+      to: owner-closure
+    - from: curator
+      to: owner-closure
+`;
+  const partFor = (owner: string, nodeId: string) => `part:
+  nodes:
+    - id: ${nodeId}
+      role: ${nodeId}
+  edges:
+    - from: ${owner}
+      to: ${nodeId}
+    - from: ${nodeId}
+      to: owner-closure
+`;
+  const partPath = (nodeId: string) => path.join(recordDir, 'workflow-parts', `${nodeId}.yaml`);
+  const sha = (text: string) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+  const workflowRepairs = (sink: RecordingOperatorSink) =>
+    sink.events.filter((event) => event.kind === 'repair.requested' && event.code === 'workflow_validation');
+
+  beforeEach(() => {
+    fs.writeFileSync(path.join(recordDir, 'workflow.yaml'), partsWorkflow);
+  });
+
+  /** One host turn for node `ta`, driven directly so the test controls which nodes are running. */
+  async function runTaTurn(runningNodes: string[]): Promise<RecordingOperatorSink> {
+    saveFlow({ runningNodes, visitedNodeIds: ['owner-intake'], completedHandoffs: ['owner-intake=>ta', 'owner-intake=>curator'] });
+    const sink = new RecordingOperatorSink();
+    const session: RoleSession = { roleName: 'ta', logicalSessionId: `${flowId}__ta`, transcriptHistory: [], isActive: true };
+    const history: RuntimeMessageParam[] = [{ role: 'user', content: 'Start.' }];
+    await createHostTurnExecutor({
+      context: {
+        agentId: 'claude-code', session, saveSession: () => {}, flowRef: ref, workspaceRoot, projectRoot,
+        recordFolderPath: recordDir, model: null, effort: null,
+      },
+      roleInstanceId: 'ta', systemPrompt: 'ta bundle', history, signal: undefined, operatorRenderer: sink,
+      consentGate: undefined, nodeId: 'ta', outputStream: undefined, onConversationMessages: undefined, onAssistantTextDelta: undefined,
+    })();
+    return sink;
+  }
+
+  it('asks for a repair when the node leaves its own part invalid, then accepts the fix', async () => {
+    const invalid = partFor('ta', 'impl').replace('      to: owner-closure', '      to: owner-intake');
+    writeScript([
+      { reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('ta'), content: invalid }] },
+      { match: 'invalid', reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('ta'), content: partFor('ta', 'impl') }] },
+    ]);
+
+    const sink = await runTaTurn(['ta']);
+
+    const [, repair] = invocations();
+    expect(invocations()).toHaveLength(2);
+    expect(repair.stdin).toContain(`Your changes left ${partPath('ta')} invalid:`);
+    expect(repair.stdin).toContain('workflow-parts/ta.yaml: edge impl -> owner-intake must end at a node in this part or at an exit of "ta": owner-closure.');
+    expect(workflowRepairs(sink)).toHaveLength(1);
+    expect(workflowRepairs(sink)[0]).toMatchObject({ summary: 'Workflow file left invalid after the turn', nodeId: 'ta' });
+  });
+
+  it('asks a non-Owner node that edits workflow.yaml to restore it', async () => {
+    const workflowPath = path.join(recordDir, 'workflow.yaml');
+    writeScript([
+      { reply: PROMPT_HUMAN, writeFiles: [{ path: workflowPath, content: partsWorkflow.replace('name: host-flow', 'name: renamed') }] },
+      { match: 'may not change', reply: PROMPT_HUMAN, writeFiles: [{ path: workflowPath, content: partsWorkflow }] },
+    ]);
+
+    const sink = await runTaTurn(['ta']);
+
+    const [, repair] = invocations();
+    expect(repair.stdin).toBe(
+      `You changed ${workflowPath}, which node "ta" may not change:\n` +
+      'workflow.yaml: only Owner nodes change workflow.yaml. Node "ta" adds the part of the flow below itself in workflow-parts/ta.yaml.\n' +
+      'Restore the file to how it was before your change, then emit your handoff.'
+    );
+    expect(workflowRepairs(sink)).toEqual([expect.objectContaining({ summary: 'Workflow file changed by a node that may not change it' })]);
+  });
+
+  it('asks for removal of a stray entry created in workflow-parts/', async () => {
+    const stray = path.join(recordDir, 'workflow-parts', 'notes.md');
+    writeScript([
+      { reply: PROMPT_HUMAN, writeFiles: [{ path: stray, content: 'notes' }] },
+      { reply: PROMPT_HUMAN },
+    ]);
+
+    const sink = await runTaTurn(['ta']);
+
+    const [, repair] = invocations();
+    expect(repair.stdin).toBe(`You created ${stray}. workflow-parts/ holds only <node-id>.yaml files; remove it before emitting your handoff.`);
+    expect(workflowRepairs(sink)).toHaveLength(1);
+  });
+
+  it('emits exactly one repair.requested per attempt, with every repair in one message', async () => {
+    const workflowPath = path.join(recordDir, 'workflow.yaml');
+    writeScript([
+      {
+        reply: PROMPT_HUMAN,
+        writeFiles: [
+          { path: partPath('ta'), content: 'part: [' },
+          { path: workflowPath, content: partsWorkflow.replace('name: host-flow', 'name: renamed') },
+          { path: path.join(recordDir, 'workflow-parts', 'sub', 'x.yaml'), content: 'x' },
+        ],
+      },
+      { reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('ta'), content: partFor('ta', 'impl') }, { path: workflowPath, content: partsWorkflow }] },
+    ]);
+
+    const sink = await runTaTurn(['ta']);
+
+    expect(workflowRepairs(sink)).toEqual([expect.objectContaining({ summary: 'Workflow file left invalid after the turn' })]);
+    const [, repair] = invocations();
+    expect(repair.stdin).toContain(`Your changes left ${partPath('ta')} invalid:`);
+    expect(repair.stdin).toContain(`You changed ${workflowPath}, which node "ta" may not change:`);
+    expect(repair.stdin).toContain(`You created ${path.join(recordDir, 'workflow-parts', 'sub')}.`);
+    expect(invocations()).toHaveLength(2);
+  });
+
+  describe("attribution of another node's part", () => {
+    const curatorPart = partFor('curator', 'curator-sub');
+    // The curator's part as it was when ta's turn started; restoring means writing it back.
+    const curatorOriginal = partFor('curator', 'curator-original');
+    const authorshipRepair = () =>
+      `You changed ${partPath('curator')}, which node "ta" may not change:\n` +
+      'workflow-parts/curator.yaml: node "ta" may write only workflow-parts/ta.yaml.\n' +
+      'Restore the file to how it was before your change, then emit your handoff.';
+
+    beforeEach(() => {
+      fs.mkdirSync(path.dirname(partPath('curator')), { recursive: true });
+      fs.writeFileSync(partPath('curator'), curatorOriginal);
+      writeScript([
+        { reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('curator'), content: curatorPart }] },
+        { reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('curator'), content: curatorOriginal }] },
+      ]);
+    });
+
+    it('does not ask for a repair while that node is running', async () => {
+      const sink = await runTaTurn(['ta', 'curator']);
+      expect(invocations()).toHaveLength(1);
+      expect(workflowRepairs(sink)).toEqual([]);
+    });
+
+    it("does not ask for a repair when that node's change was accepted before this turn's check", async () => {
+      noteAcceptedWorkflowFile(partPath('curator'), sha(curatorPart));
+      const sink = await runTaTurn(['ta']);
+      expect(invocations()).toHaveLength(1);
+      expect(workflowRepairs(sink)).toEqual([]);
+    });
+
+    it('asks for a repair for the same change, unaccepted, with that node not running', async () => {
+      const sink = await runTaTurn(['ta']);
+      expect(invocations()).toHaveLength(2);
+      expect(invocations()[1].stdin).toBe(authorshipRepair());
+      expect(fs.readFileSync(partPath('curator'), 'utf8')).toBe(curatorOriginal);
+      expect(workflowRepairs(sink)).toEqual([expect.objectContaining({ summary: 'Workflow file changed by a node that may not change it' })]);
+    });
+
+    it('asks again while the role leaves the change in place, and stops once it restores the file', async () => {
+      writeScript([
+        { reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('curator'), content: curatorPart }] },
+        { reply: PROMPT_HUMAN },
+        { reply: PROMPT_HUMAN, writeFiles: [{ path: partPath('curator'), content: curatorOriginal }] },
+      ]);
+
+      const sink = await runTaTurn(['ta']);
+
+      // The second attempt changed nothing, but the change from the first is still in place.
+      expect(invocations()).toHaveLength(3);
+      expect(invocations()[1].stdin).toBe(authorshipRepair());
+      expect(invocations()[2].stdin).toBe(authorshipRepair());
+      expect(fs.readFileSync(partPath('curator'), 'utf8')).toBe(curatorOriginal);
+      expect(workflowRepairs(sink)).toHaveLength(2);
+    });
+
+    it('credits a workflow.yaml change to a running Owner node', async () => {
+      const workflowPath = path.join(recordDir, 'workflow.yaml');
+      writeScript([
+        { reply: PROMPT_HUMAN, writeFiles: [{ path: workflowPath, content: partsWorkflow.replace('name: host-flow', 'name: renamed') }] },
+        { reply: PROMPT_HUMAN },
+      ]);
+      const sink = await runTaTurn(['ta', 'owner-closure']);
+      expect(invocations()).toHaveLength(1);
+      expect(workflowRepairs(sink)).toEqual([]);
+    });
   });
 });

@@ -513,6 +513,148 @@ describe('file-executor', () => {
     });
   });
 
+  describe('workflow parts and authorship', () => {
+    const FRAME = [
+      'workflow:',
+      '  name: T',
+      '  nodes:',
+      '    - id: owner-intake',
+      '      role: owner',
+      '    - id: ta-design',
+      '      role: technical-architect',
+      '    - id: owner-closure',
+      '      role: owner',
+      '  edges:',
+      '    - from: owner-intake',
+      '      to: ta-design',
+      '    - from: ta-design',
+      '      to: owner-closure',
+      '',
+    ].join('\n');
+    const PART = [
+      'part:',
+      '  nodes:',
+      '    - id: orchestration-implementation',
+      '      role: orchestration-developer',
+      '  edges:',
+      '    - from: ta-design',
+      '      to: orchestration-implementation',
+      '    - from: orchestration-implementation',
+      '      to: owner-closure',
+      '',
+    ].join('\n');
+    const TA = { nodeId: 'ta-design', roleInstanceId: 'technical-architect' };
+    const CURATOR = { nodeId: 'curator-work', roleInstanceId: 'curator' };
+    const OWNER = { nodeId: 'owner-intake', roleInstanceId: 'owner' };
+
+    function setup() {
+      const workspace = makeTempWorkspace();
+      const ref = flowRef();
+      seedFlowRun(workspace, ref, { visitedNodeIds: ['owner-intake'], runningNodes: ['ta-design'] });
+      const recordDir = getFlowRecordDir(ref);
+      fs.writeFileSync(path.join(recordDir, 'workflow.yaml'), FRAME);
+      const executor = makeExecutor(workspace, ref);
+      const rel = (...segments: string[]) => path.relative(workspace, path.join(recordDir, ...segments));
+      return { workspace, recordDir, executor, rel };
+    }
+
+    function write(executor: FileToolExecutor, reqPath: string, content: string, writer: typeof TA | null) {
+      return executor.execute({ id: 'w', name: 'write_file', input: { path: reqPath, content } }, undefined, undefined, writer);
+    }
+
+    it('applies the owner node writing its own part', async () => {
+      const { recordDir, executor, rel } = setup();
+      const result = await write(executor, rel('workflow-parts', 'ta-design.yaml'), PART, TA);
+      expect(result.isError).toBe(false);
+      expect(fs.readFileSync(path.join(recordDir, 'workflow-parts', 'ta-design.yaml'), 'utf8')).toBe(PART);
+    });
+
+    it('rejects a non-Owner writing workflow.yaml with the authorship text', async () => {
+      const { recordDir, executor, rel } = setup();
+      const reqPath = rel('workflow.yaml');
+      const result = await write(executor, reqPath, FRAME.replace('name: T', 'name: U'), TA);
+      expect(result).toEqual({
+        isError: true,
+        content: `Error: ${reqPath} cannot be written by this node:\n` +
+          'workflow.yaml: only Owner nodes change workflow.yaml. Node "ta-design" adds the part of the flow below itself in workflow-parts/ta-design.yaml.\n' +
+          'Fix the errors before retrying.',
+      });
+      expect(fs.readFileSync(path.join(recordDir, 'workflow.yaml'), 'utf8')).toBe(FRAME);
+    });
+
+    it('allows an Owner writing workflow.yaml', async () => {
+      const { executor, rel } = setup();
+      const result = await write(executor, rel('workflow.yaml'), FRAME.replace('name: T', 'name: U'), OWNER);
+      expect(result.isError).toBe(false);
+    });
+
+    it("rejects a node writing another node's part", async () => {
+      const { recordDir, executor, rel } = setup();
+      const reqPath = rel('workflow-parts', 'ta-design.yaml');
+      const result = await write(executor, reqPath, PART, CURATOR);
+      expect(result.isError).toBe(true);
+      expect(result.content).toBe(
+        `Error: ${reqPath} cannot be written by this node:\n` +
+        'workflow-parts/ta-design.yaml: node "curator-work" may write only workflow-parts/curator-work.yaml.\n' +
+        'Fix the errors before retrying.'
+      );
+      expect(fs.existsSync(path.join(recordDir, 'workflow-parts', 'ta-design.yaml'))).toBe(false);
+    });
+
+    it('rejects an Owner writing a part', async () => {
+      const { executor, rel } = setup();
+      const reqPath = rel('workflow-parts', 'owner-intake.yaml');
+      const result = await write(executor, reqPath, PART, OWNER);
+      expect(result.isError).toBe(true);
+      expect(result.content).toContain(`Error: ${reqPath} cannot be written by this node:\n`);
+      expect(result.content).toContain('workflow-parts/owner-intake.yaml: Owner nodes change workflow.yaml, not workflow parts.');
+    });
+
+    it('rejects a stray path inside workflow-parts/', async () => {
+      const { recordDir, executor, rel } = setup();
+      const result = await write(executor, rel('workflow-parts', 'notes.md'), 'hello', TA);
+      expect(result).toEqual({
+        isError: true,
+        content: 'Error: workflow validation failed — this write would produce an invalid workflow-parts/notes.md:\n' +
+          'workflow-parts/notes.md: workflow-parts/ holds only <node-id>.yaml files.\n' +
+          'Fix the errors before retrying.',
+      });
+      expect(fs.existsSync(path.join(recordDir, 'workflow-parts', 'notes.md'))).toBe(false);
+    });
+
+    it('rejects an invalid part with the file-named prefix', async () => {
+      const { executor, rel } = setup();
+      const broken = PART.replace('      to: owner-closure', '      to: owner-intake');
+      const result = await write(executor, rel('workflow-parts', 'ta-design.yaml'), broken, TA);
+      expect(result.isError).toBe(true);
+      expect(result.content).toContain('Error: workflow validation failed — this write would produce an invalid workflow-parts/ta-design.yaml:\n');
+      expect(result.content).toContain('workflow-parts/ta-design.yaml: edge orchestration-implementation -> owner-intake must end at a node in this part or at an exit of "ta-design": owner-closure.');
+      expect(result.content.endsWith('\nFix the errors before retrying.')).toBe(true);
+    });
+
+    it('keeps today\'s behavior plus the part rules when the writer is unknown', async () => {
+      const { executor, rel } = setup();
+      // No authorship check: any file may be written when it validates.
+      expect((await write(executor, rel('workflow.yaml'), FRAME.replace('name: T', 'name: U'), null)).isError).toBe(false);
+      expect((await write(executor, rel('workflow-parts', 'ta-design.yaml'), PART, null)).isError).toBe(false);
+      const broken = PART.replace('role: orchestration-developer', 'role: owner');
+      const result = await write(executor, rel('workflow-parts', 'ta-design.yaml'), broken, null);
+      expect(result.isError).toBe(true);
+      expect(result.content).toContain('workflow-parts/ta-design.yaml: node "orchestration-implementation" has role "owner"; a part cannot contain Owner nodes.');
+    });
+
+    it('re-validates with the writer in execute after prepare', async () => {
+      const { recordDir, executor, rel } = setup();
+      const call = { id: 'e', name: 'write_file', input: { path: rel('workflow.yaml'), content: FRAME.replace('name: T', 'name: U') } };
+      // Prepared without a writer it is ready; executing with the writer re-checks authorship.
+      expect(executor.prepare(call)).toMatchObject({ kind: 'ready' });
+      const result = await executor.execute(call, undefined, { expectedBaseHash: sha256Hex(Buffer.from(FRAME)) }, TA);
+      expect(result.isError).toBe(true);
+      expect(result.content).toContain('cannot be written by this node');
+      expect(fs.readFileSync(path.join(recordDir, 'workflow.yaml'), 'utf8')).toBe(FRAME);
+    });
+  });
+
   describe('unknown tool', () => {
     it('returns error for unknown tool name', async () => {
       const workspace = makeTempWorkspace();

@@ -2,7 +2,7 @@
 
 ## Intake Validity Sweep
 
-After forming an intake scope assessment — the likely files, design areas, or concepts the work will touch — sweep `$A_SOCIETY_LOG`'s Next Priorities entries for overlap. For each overlapping entry, evaluate whether prior work has already **addressed**, **contradicted**, **restructured**, or **partially addressed** it. Surface flagged entries before proceeding, and update the log before the brief is written.
+After forming an intake scope assessment — the domains, design areas, or concepts the work affects — sweep `$A_SOCIETY_LOG`'s Next Priorities entries for overlap. For each overlapping entry, evaluate whether prior work has already **addressed**, **contradicted**, **restructured**, or **partially addressed** it. Surface flagged entries before proceeding, and update the log before the brief is written.
 
 ## Next Priorities Merge Assessment
 

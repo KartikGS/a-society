@@ -3,7 +3,15 @@ import fs from 'node:fs';
 import type { FlowRef, ToolDefinition, ToolCall } from '../common/types.js';
 import { getFlowRecordDir } from '../orchestration/state-paths.js';
 import { getWorkspaceRoot } from '../common/workspace.js';
-import { validateWorkflowFileContent, workflowFilePaths } from './workflow-write-validation.js';
+import { isWorkflowFilePath, validateWorkflowFileContent } from './workflow-write-validation.js';
+import {
+  RECORD_WORKFLOW_FILENAME,
+  WORKFLOW_PARTS_DIRNAME,
+  checkWorkflowAuthorship,
+  classifyRecordWorkflowPath,
+  recordWorkflowFileLabel,
+  type WorkflowWriter,
+} from '../framework-services/workflow-parts.js';
 import { readFileBase, type FileChange } from './file-change.js';
 
 export type FileCallPreparation =
@@ -120,20 +128,19 @@ export class FileToolExecutor {
   private readonly flowRef: FlowRef;
   private readonly writeRoots: string[];
   private readonly extraWriteRoots: string[];
-  private readonly workflowFilePaths: Set<string>;
+  private readonly recordFolderPath: string;
 
   constructor(flowRef: FlowRef, options: FileToolExecutorOptions = {}) {
     this.workspaceRoot = path.resolve(getWorkspaceRoot());
     this.flowRef = flowRef;
     const recordFolderPath = getFlowRecordDir(flowRef);
+    this.recordFolderPath = recordFolderPath;
     this.extraWriteRoots = (options.extraWriteRoots ?? []).map(r => path.resolve(r));
     this.writeRoots = [
       path.join(this.workspaceRoot, flowRef.projectNamespace),
       recordFolderPath,
       ...this.extraWriteRoots,
     ].map(r => path.resolve(r));
-    const workflowPaths = workflowFilePaths(flowRef);
-    this.workflowFilePaths = new Set([workflowPaths.recordWorkflowPath, workflowPaths.canonicalWorkflowPath]);
   }
 
   private writeAreaRejection(reqPath: string): string {
@@ -153,8 +160,9 @@ export class FileToolExecutor {
   /**
    * Runs the pre-consent checks and computes the change a write would make, reading the
    * file once. Null where the executor does not check the call (unknown tool, no path).
+   * `writer` is the node making the call; workflow-file authorship is checked only when it is known.
    */
-  prepare(call: ToolCall): FileCallPreparation | null {
+  prepare(call: ToolCall, writer: WorkflowWriter | null = null): FileCallPreparation | null {
     if (!this.canHandle(call.name)) return null;
 
     const reqPath = call.input?.path as string | undefined;
@@ -184,7 +192,7 @@ export class FileToolExecutor {
       const base = readFileBase(resolved);
       if (base.kind === 'unreadable') {
         // No preview and no binding; execute() reports its own write error as before.
-        return this.workflowRejection(resolved, content) ?? { kind: 'ready', change: null };
+        return this.workflowRejection(reqPath, resolved, content, writer) ?? { kind: 'ready', change: null };
       }
       change = {
         path: reqPath,
@@ -218,20 +226,34 @@ export class FileToolExecutor {
       };
     }
 
-    // Workflow graph validation only applies to the workflow file. It is not
-    // repeated in execute() because it checks content correctness, not staleness.
-    return this.workflowRejection(resolved, change.after) ?? { kind: 'ready', change };
+    // Workflow validation applies only to workflow files. execute() re-runs prepare()
+    // through validate(), with the same writer, before it writes.
+    return this.workflowRejection(reqPath, resolved, change.after, writer) ?? { kind: 'ready', change };
   }
 
-  private workflowRejection(resolved: string, newContent: string): FileCallPreparation | null {
-    if (!this.workflowFilePaths.has(resolved)) return null;
-    const errors = validateWorkflowFileContent(newContent, resolved, this.flowRef);
+  private workflowRejection(
+    reqPath: string,
+    resolved: string,
+    newContent: string,
+    writer: WorkflowWriter | null
+  ): FileCallPreparation | null {
+    if (!isWorkflowFilePath(this.flowRef, resolved)) return null;
+    const errors = validateWorkflowFileContent(newContent, resolved, this.flowRef, { writer });
     if (errors.length === 0) return null;
-    return { kind: 'rejected', content: `Error: workflow validation failed — this write would produce an invalid workflow.yaml:\n${errors.join('\n')}\nFix the errors before retrying.` };
+    const file = classifyRecordWorkflowPath(this.recordFolderPath, resolved);
+    const recordFile = file && file.kind !== 'stray' ? file : null;
+    if (recordFile && writer && checkWorkflowAuthorship(recordFile, writer).length > 0) {
+      return { kind: 'rejected', content: `Error: ${reqPath} cannot be written by this node:\n${errors.join('\n')}\nFix the errors before retrying.` };
+    }
+    // The canonical definition keeps today's wording.
+    const label = recordFile
+      ? recordWorkflowFileLabel(recordFile)
+      : file?.kind === 'stray' ? `${WORKFLOW_PARTS_DIRNAME}/${file.name}` : RECORD_WORKFLOW_FILENAME;
+    return { kind: 'rejected', content: `Error: workflow validation failed — this write would produce an invalid ${label}:\n${errors.join('\n')}\nFix the errors before retrying.` };
   }
 
-  validate(call: ToolCall): { content: string; isError: boolean } | null {
-    const preparation = this.prepare(call);
+  validate(call: ToolCall, writer: WorkflowWriter | null = null): { content: string; isError: boolean } | null {
+    const preparation = this.prepare(call, writer);
     return preparation?.kind === 'rejected' ? { content: preparation.content, isError: true } : null;
   }
 
@@ -242,9 +264,10 @@ export class FileToolExecutor {
   async execute(
     call: ToolCall,
     _signal?: AbortSignal,
-    binding?: { expectedBaseHash: string | null }
+    binding?: { expectedBaseHash: string | null },
+    writer: WorkflowWriter | null = null
   ): Promise<{ content: string; isError: boolean }> {
-    const pathError = this.validate(call);
+    const pathError = this.validate(call, writer);
     if (pathError) return pathError;
 
     const reqPath = call.input?.path as string | undefined;

@@ -107,7 +107,7 @@ A **flow** is a single unit of work routed through the workflow. Each flow has:
 
 - A **record folder** with a unique timestamp ID (e.g., `20260527T143000123Z-a1b2c3`)
 - A `record.yaml` with the flow ID, name, and summary
-- A `workflow.yaml` tracking the active forward-pass path
+- A `workflow.yaml` with the flow's lead-level path, and a `workflow-parts/` folder for any parts leads add below their nodes (see [Concepts — What are workflows?](/docs/concepts#what-are-workflows))
 - Artifact files produced during the flow
 
 ### Opening a flow
@@ -118,8 +118,8 @@ Select an initialized project and click **New** next to **Records**. The runtime
 
 When a flow is active, the UI switches to Flow View:
 
-- **Owner Chat** — available at Owner nodes; you collaborate with the Owner agent to plan intake, write briefs, and close the flow
-- **Graph View** — the workflow graph, with ready, running, awaiting-human, completed, and backward (corrective) nodes color-coded. The live feed stays beside it, and clicking a node shows that role's transcript
+- **Chat** — one tab per role in the flow. The Owner's tab is selected by default, and a dot marks a role whose node is running or waiting for you. Each tab shows that role's messages, tool activity, and runtime notices. At Owner nodes you work with the Owner to scope the work, route it to domain leads, and close the flow
+- **Graph View** — the flow's workflow graph: the record's `workflow.yaml` combined with the parts leads add, so the graph grows when a lead adds its part. Running, awaiting-human, backward (corrective), and completed nodes are color-coded; every other node, including one that is ready but not yet claimed, shows as pending. Clicking a node does not open a conversation; use the role's chat tab
 - **Role handoff** — when a node emits a valid handoff, the runtime automatically loads the next node and starts the appropriate role session
 - **Approvals** — a node marked `human-colab` asks you before its handoff goes forward, and before it closes the forward pass, with a link to the artifact. **Approve** commits it as written; **Decline** discards it and pauses the node so you can give guidance. Artifact links open in the document panel
 
@@ -149,15 +149,15 @@ Details: [INVOCATION.md — Tool permission modes](https://github.com/KartikGS/a
 
 ## Owner chat mode
 
-Owner chat is the primary mode for planning, intake, and closure. The Owner agent:
+Owner chat is the primary mode for intake and closure. The Owner agent:
 
-- Reads the active required context for the flow
-- Asks what you want to work on (at intake)
-- Routes to the appropriate workflow path
-- Authors the workflow plan and handoff artifacts
-- Closes the forward pass when all touched surfaces are accounted for
+- Reads the active required context for the flow, including each domain lead's summary
+- Asks what you want to work on (at intake) and talks it through with you from what the project's docs say
+- Picks the domain leads the work belongs to and sets the flow's lead-level path; each lead adds the steps for its own part
+- Writes the workflow plan and a brief for each lead that states what must be achieved, not how
+- Closes the forward pass from the leads' reports, once every touched surface is accounted for
 
-You interact with the Owner through a standard chat interface. The Owner may ask clarifying questions, propose alternatives, or push back on scope. This is expected — the Owner's job is to protect framework coherence.
+You interact with the Owner through a standard chat interface. The Owner may ask clarifying questions, propose alternatives, or push back on scope. This is expected — the Owner's job is to protect the project's direction and coherence. The Owner works from the docs and the leads' reports. It doesn't read code or other work product itself, and it asks the owning lead when the docs don't answer a question.
 
 ---
 

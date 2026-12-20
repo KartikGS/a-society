@@ -84,4 +84,67 @@ describe('workflow-file', () => {
     expect(ownerIntake?.work).toEqual(['Use the record guidance.']);
     expect(workflow.name).toBe('record-only-flow');
   });
+
+  it('returns the record workflow combined with its parts, with the canonical merge applied to part nodes', () => {
+    const { tmpDir, recordDir, workflowDir } = createFixture();
+    fs.writeFileSync(path.join(workflowDir, 'main.yaml'), `workflow:
+  name: canonical-flow
+  nodes:
+    - id: owner-intake
+      role: owner
+    - id: impl
+      role: developer
+      required_readings:
+        - $IMPL_DOC
+      work:
+        - Implement the design.
+    - id: owner-closure
+      role: owner
+  edges: []
+`);
+    fs.writeFileSync(path.join(recordDir, 'workflow.yaml'), `workflow:
+  name: record-flow
+  nodes:
+    - id: owner-intake
+      role: owner
+    - id: lead
+      role: lead
+    - id: owner-closure
+      role: owner
+  edges:
+    - from: owner-intake
+      to: lead
+    - from: lead
+      to: owner-closure
+`);
+    fs.mkdirSync(path.join(recordDir, 'workflow-parts'));
+    fs.writeFileSync(path.join(recordDir, 'workflow-parts', 'lead.yaml'), `part:
+  nodes:
+    - id: impl
+      role: developer
+      work:
+        - Implement only the server side.
+  edges:
+    - from: lead
+      to: impl
+    - from: impl
+      to: owner-closure
+`);
+
+    const workflow = resolveFlowWorkflow(recordDir, tmpDir, projectNamespace);
+
+    expect(workflow.nodes.map((node) => node.id)).toEqual(['owner-intake', 'lead', 'impl', 'owner-closure']);
+    expect(workflow.edges).toEqual([
+      { from: 'owner-intake', to: 'lead' },
+      { from: 'lead', to: 'impl' },
+      { from: 'impl', to: 'owner-closure' },
+    ]);
+    // Canonical fields fill the part node; the part's own fields override them.
+    expect(workflow.nodes.find((node) => node.id === 'impl')).toEqual({
+      id: 'impl',
+      role: 'developer',
+      required_readings: ['$IMPL_DOC'],
+      work: ['Implement only the server side.'],
+    });
+  });
 });
