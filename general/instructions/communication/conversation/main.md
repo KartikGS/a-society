@@ -69,7 +69,7 @@ Copy these rules into the project's `conversation/main.md` at initialization. Th
 1. **Subject / identifier** — which unit of work this artifact belongs to
 2. **Status** — the canonical status token from the project's status vocabulary
 3. **Trigger** — what event caused this artifact to be produced
-4. **Content** — the role-specific payload (objective, scope, criteria, evidence, etc.)
+4. **Content** — the role-specific payload (objective, scope, criteria; for a report, what was checked and the result)
 5. **Receiver confirmation requirement** — what the receiving role must do before acting
 
 Projects add fields as their workflow requires. Do not remove these five — they are the minimum for traceable handoffs.

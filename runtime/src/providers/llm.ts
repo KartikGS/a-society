@@ -3,6 +3,7 @@ import { OpenAICompatibleProvider } from './openai-compatible.js';
 import type { FlowRef, LLMProvider, RuntimeMessageParam, ToolDefinition, ToolCall, TurnOptions, GatewayTurnResult } from '../common/types.js';
 import { CONSENT_CHECK_RESULT, LLMGatewayError } from '../common/types.js';
 import { FileToolExecutor, FILE_TOOL_DEFINITIONS } from '../tools/file-executor.js';
+import type { WorkflowWriter } from '../framework-services/workflow-parts.js';
 import { toProposedFileChange, type FileChange } from '../tools/file-change.js';
 import { BashToolExecutor, BASH_TOOL_DEFINITIONS } from '../tools/bash-executor.js';
 import { WebSearchExecutor, WEB_SEARCH_TOOL_DEFINITIONS } from '../tools/web-search-executor.js';
@@ -109,6 +110,10 @@ export class LLMGateway {
     const toolsEnabled = !!(this.tools && this.fileExecutor);
     const cacheTurn = options?.cacheTurn ?? this.cacheTurnDefault;
     const providerOptions: TurnOptions = { ...(options ?? {}), cacheTurn };
+    // The node making this turn's file writes; workflow-file authorship is checked against it.
+    const writer: WorkflowWriter | null = options?.nodeId && options?.roleInstanceId
+      ? { nodeId: options.nodeId, roleInstanceId: options.roleInstanceId }
+      : null;
     return tracer.startActiveSpan('llm.gateway.execute_turn', {
       kind: SpanKind.INTERNAL,
       attributes: {
@@ -197,7 +202,7 @@ export class LLMGateway {
               }
               let preparedChange: FileChange | null = null;
               if (this.fileExecutor) {
-                const preparation = this.fileExecutor.prepare(call);
+                const preparation = this.fileExecutor.prepare(call, writer);
                 if (preparation?.kind === 'ready') preparedChange = preparation.change;
                 if (preparation?.kind === 'rejected') {
                   options?.operatorRenderer?.emit({ kind: 'activity.tool_call', role: options?.roleInstanceId ?? '__system__', toolName: call.name, path: call.input?.path as string | undefined });
@@ -257,7 +262,8 @@ export class LLMGateway {
                 : this.fileExecutor!.execute(
                   call,
                   options?.signal,
-                  preparedChange ? { expectedBaseHash: preparedChange.baseHash } : undefined
+                  preparedChange ? { expectedBaseHash: preparedChange.baseHash } : undefined,
+                  writer
                 ));
               content = res.content;
               isError = res.isError;

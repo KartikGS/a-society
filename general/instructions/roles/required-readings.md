@@ -53,6 +53,13 @@ Do **not** include runtime-owned contract documents in this file. The A-Society 
 
 ---
 
+## Standard Entries
+
+- **Every role:** list the project's `agents.md` first. It carries the project-wide invariants, including the work-delegation invariant, so this is how every role receives them.
+- **The Owner:** list the orientation and direction documents the Owner needs in every session, and each domain lead's `ownership.yaml`, which carries the lead's domain summary (see `$INSTRUCTION_OWNERSHIP`). Do not list specialists' ownership files — leads route work inside their own domains. Put documents that only some Owner nodes need in those nodes' required readings instead.
+
+---
+
 ## Role ID Convention
 
 Role IDs must be kebab-case everywhere the framework needs a machine-readable role identifier:

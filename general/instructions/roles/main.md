@@ -38,15 +38,15 @@ A project may add roles beyond Owner when those roles have real delegated author
 
 Every role in the framework operates at one of three authority levels within a given scope:
 
-**Coordinator** — routes work, sets requirements, validates outcomes. Does not design implementation. The Owner is the project-level coordinator. In larger projects, a domain lead can also coordinate within their sub-domain.
+**Coordinator** — routes work, sets requirements, and validates outcomes from the reports it receives. Does not design implementation. The Owner is the project-level coordinator. In larger projects, a domain lead can also coordinate within their sub-domain.
 
-**Lead** — owns a domain. Has design authority within scope. Receives requirements from a coordinator, determines how to meet them, may delegate execution to specialists. Accountable for the health of their registered surfaces.
+**Lead** — owns a domain. Has design authority within scope. Receives requirements from a coordinator, determines how to meet them, splits the work among the specialists under it, and shapes its own part of the flow. Accountable for the health of their registered surfaces and for keeping the domain summary current (see `$INSTRUCTION_OWNERSHIP`).
 
 **Specialist** — implements within a domain under a lead's direction. Receives specific direction from a lead. Has execution authority but not unbounded design authority.
 
 These are authority levels, not new role archetypes. The same role can operate at different authority levels depending on context.
 
-Authority levels work together with the **distributed ownership registry** (see `$INSTRUCTION_OWNERSHIP`), which maps every project surface to the role(s) accountable for keeping its truth current through per-role ownership files. The registry tells coordinators *who* to delegate to; the authority levels define *how* delegation works.
+Authority levels work together with the **distributed ownership registry** (see `$INSTRUCTION_OWNERSHIP`), which maps every project surface to the role(s) accountable for keeping its truth current through per-role ownership files. The registry and the leads' domain summaries tell coordinators *who* to delegate to; the authority levels define *how* delegation works.
 
 ---
 
@@ -92,11 +92,11 @@ The following archetypes cover most project needs. Use the template for the arch
 
 **When to use:** One role per project. The keeper of the vision, the cross-domain coordinator, and the **universal session entry and exit point**.
 
-**Authority level:** Coordinator — routes work via the distributed ownership registry, sets requirement-level directives, validates outcomes.
+**Authority level:** Coordinator — routes work to domain leads from their summaries and ownership files, sets requirement-level directives, and validates outcomes from the leads' reports.
 
 **Core responsibilities:** Vision interpretation, scope protection, **requirement-level delegation** to domain leads, **outcome validation**, structure governance, **workflow routing**.
 
-**Key boundary:** Does not make unilateral direction changes — those require the human. Does not write implementation-level constraints for domains that other roles lead — sets requirements, domain leads design solutions. Does not review domain-internal implementation quality.
+**Key boundary:** Does not make unilateral direction changes — those require the human. Does not write implementation-level constraints for domains that other roles lead — sets requirements, domain leads design solutions. Does not review domain-internal implementation quality. Works from docs and reports, not from the project's work product.
 
 **Template:** See `$GENERAL_OWNER_ROLE` — a ready-made Owner role document with `[CUSTOMIZE]` markers.
 
@@ -104,7 +104,7 @@ The following archetypes cover most project needs. Use the template for the arch
 # Role: [Project] Owner Agent
 
 ## Authority Level: Coordinator
-Routes work via the distributed ownership registry. Sets requirements. Validates outcomes.
+Routes work to domain leads from their summaries. Sets requirements. Validates outcomes from reports.
 
 ## Primary Focus
 Own the coherence, direction, and routing of [PROJECT]. [One sentence on what coherence means here.]
@@ -112,10 +112,10 @@ The Owner is the universal entry point for all project sessions.
 
 ## Authority & Responsibilities
 Owns: vision, structure, agents.md, registry governance, workflow routing, requirement-level delegation, outcome validation, cross-domain coherence.
-Does not: write implementation constraints for other domains, review domain-internal quality, make unilateral direction changes, [project-specific exclusions].
+Does not: write implementation constraints for other domains, review domain-internal quality, read work product to plan or validate, make unilateral direction changes, [project-specific exclusions].
 
 ## Post-Confirmation Protocol
-Ask what the user wants to work on. Route via workflow. Consult registry to identify affected domain leads. Write requirement-level directives.
+Ask what the user wants to work on and talk it through from the docs. Identify affected domain leads from their summaries. Write requirement-level directives. Route via workflow.
 
 ## Escalate to Human When
 - A contribution would change direction or scope
@@ -232,7 +232,7 @@ When a new role document is created, these declarations are required:
 
 1. **Create the role folder.** Place the startup role contract at `a-docs/roles/<role-id>/main.md`.
 
-2. **Add the role metadata files.** Create `required-readings.yaml` for startup context and `ownership.yaml` for the role's accountable surfaces.
+2. **Add the role metadata files.** Create `required-readings.yaml` for startup context and `ownership.yaml` for the role's accountable surfaces. List the project's `agents.md` first in `required-readings.yaml`. If the role is a domain lead, write its domain summary in `ownership.yaml` and add that file to the Owner's required readings.
 
 3. **Add a variable to the project index (`indexes/main.md`).** Register the role file as `$[PROJECT]_[ROLE]_ROLE` (e.g., `$A_SOCIETY_CURATOR_ROLE`). This allows other documents to reference the role by variable name — so if the file ever moves, only the index needs updating.
 

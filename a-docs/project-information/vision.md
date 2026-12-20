@@ -39,7 +39,7 @@ The investment is in the operating system around the work — not only in the ag
 
 A-Society is designed to provide three standards to the projects that adopt it:
 
-1. **Comprehensive work** — work should close with all touched standing surfaces accounted for, not just the most obvious implementation artifact.
+1. **Comprehensive work** — work should close with all touched standing surfaces accounted for, not just the most obvious implementation artifact. The role responsible for each surface reports it as updated, unchanged, or deferred; comprehensive does not mean every level re-checks it.
 2. **Cost optimization** — agents should not be burdened with redundant context, redundant verification, or unnecessary participation in a flow.
 3. **Low latency** — work should move through the shortest safe path, with independent work happening in parallel when appropriate.
 

@@ -70,7 +70,7 @@ Phase-specific support documents for this role are surfaced from the active work
 ## Escalate to the Human, Through the Owner, When
 
 - A venue's rules on agent-authored content are ambiguous or conflict between sources
-- A claim cannot be verified against `$A_SOCIETY_VISION`, `$A_SOCIETY_ARCHITECTURE`, or the implementation
+- A claim cannot be verified against `$A_SOCIETY_VISION`, `$A_SOCIETY_ARCHITECTURE`, or the standing reference that owns the fact, and that reference's owner cannot settle it. Ask the owner rather than reading another domain's work product yourself.
 - A reply, a correction, or any other unplanned external action seems needed. Replies are posts and need the same approval.
 - A post is flagged or removed, or an account is restricted. Stop all activity on that venue and report what happened.
 - A request conflicts with a hard rule

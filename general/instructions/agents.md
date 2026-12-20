@@ -22,6 +22,15 @@ When two documents give conflicting guidance, which takes precedence? State the 
 
 Rules that apply across all roles and all sessions. These are non-negotiable constraints no role document can override. Keep this list short — three to seven rules. If it grows longer, some invariants belong in role documents or the vision.
 
+Every project includes the work-delegation invariant below, copied as written. It counts as one invariant. Because every role loads `agents.md`, this is how every role receives the rule.
+
+```markdown
+- **Delegate by domain; do it once, review it once; trust reports.**
+  - Decide at your own level and hand work below it to the role that owns it. The Owner works from the docs, including the domain leads' summaries, and allocates work to those leads; each lead splits its work among the roles under it, shapes its own part of the flow, and keeps its summary current. When the docs don't answer a question, ask the role that owns the answer rather than investigating its domain.
+  - When nothing is wrong, work is checked only by the role that did it and by its reviewer; roles above the reviewer accept the reported result. When a check fails, go back and forth until it is fixed.
+  - Report what you checked and what happened; never report a failure as a pass. Rely on other roles' reports, and raise risks you see in your own domain rather than hunting for them in others'. Comprehensive work means the responsible role reports each touched surface as updated, unchanged, or deferred, not that every level re-checks it. Fix hiccups as they surface. Gates stay on irreversible or outward-facing actions, such as publishing, deleting, or migrating data, and on human approvals.
+```
+
 ---
 
 ## What Does NOT Belong in agents.md
@@ -46,7 +55,7 @@ One paragraph. What is this project? Close with a pointer to the full vision doc
 List documents in precedence order. The standard hierarchy: project vision → project structure → role document → agents.md. End with escalation to human when no source resolves the conflict.
 
 **Step 3 — Write the invariants.**
-Three to seven short rules. Non-negotiable constraints that apply to every agent, every session. If a rule only applies to one role or one phase, it does not belong here.
+Three to seven short rules. Non-negotiable constraints that apply to every agent, every session. If a rule only applies to one role or one phase, it does not belong here. Include the work-delegation invariant from section 3 as written.
 
 ---
 

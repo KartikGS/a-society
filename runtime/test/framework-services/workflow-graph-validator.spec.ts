@@ -664,3 +664,18 @@ it('buildWorkflowRepairGuidance: model repair message mentions live schema edge 
   expect(guidance.modelRepairMessage.includes('to:')).toBeTruthy();
   expect(guidance.modelRepairMessage.includes('artifact:')).toBeFalsy();
 });
+
+it('buildWorkflowRepairGuidance: appends the part schema only when an error names workflow-parts/', () => {
+  const frameOnly = buildWorkflowRepairGuidance(['workflow.name must be a non-empty string']);
+  expect(frameOnly.modelRepairMessage.endsWith('Please fix workflow.yaml with this schema and restate your handoff.')).toBe(true);
+  expect(frameOnly.modelRepairMessage.includes('workflow-parts/')).toBe(false);
+  expect(frameOnly.modelRepairMessage.includes('part:')).toBe(false);
+
+  const partError = 'workflow-parts/ta-design.yaml: node "p" has no outbound edge in this part.';
+  const withPart = buildWorkflowRepairGuidance([partError]);
+  expect(withPart.operatorSummary).toBe('Workflow schema invalid');
+  expect(withPart.modelRepairMessage.startsWith(frameOnly.modelRepairMessage.replace('workflow.name must be a non-empty string', partError))).toBe(true);
+  expect(withPart.modelRepairMessage).toContain('workflow-parts/<node-id>.yaml');
+  expect(withPart.modelRepairMessage).toContain('part:\n  nodes:\n');
+  expect(withPart.modelRepairMessage.endsWith('Fix the named part file, not workflow.yaml, and restate your handoff.')).toBe(true);
+});

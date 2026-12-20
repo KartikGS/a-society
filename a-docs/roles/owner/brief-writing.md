@@ -8,8 +8,8 @@ Under the scoped delegation model, the Owner writes **requirement-level directiv
 
 1. **The requirement** — a clear statement of what must change and what the outcome must look like
 2. **The motivation** — why this change is needed, what problem it solves, what user direction it serves
-3. **Affected domains** — which domain leads need directives (identified via the loaded role ownership files)
-4. **Quality bar** — how the Owner will validate the outcome (observable behaviors, not implementation details)
+3. **Affected domains** — which domain leads need directives (identified from their domain summaries and ownership files)
+4. **Quality bar** — what the lead's report must state, since the Owner validates from that report (observable results, not implementation details)
 5. **Cross-domain dependencies** — if domain A's output depends on domain B's, name the dependency and state whether leads coordinate directly or the Owner sequences the work
 6. **Scope boundaries** — what is explicitly out of scope for this flow
 
@@ -19,12 +19,13 @@ Under the scoped delegation model, the Owner writes **requirement-level directiv
 - Implementation approach choices for domain leads — leads have design authority within their scope
 - Detailed structural constraints on how a domain lead organizes their work
 - Line-level or string-level precision for files outside the Owner's domain
+- A list of the files, nodes, or artifacts the lead's part will touch — the lead identifies those in its own domain
 
 ### Writing Quality
 
 **Requirement vs. constraint test.** Before including a specific instruction in a directive, ask: "Am I stating what must happen (requirement) or how it must happen (implementation constraint)?" Requirements belong in the directive. Implementation constraints belong to the domain lead receiving the directive.
 
-**Domain identification.** Consult the loaded role ownership files at intake to identify all affected surfaces. A directive that misses an affected domain forces a re-routing cycle. When in doubt, name more domains rather than fewer — a domain lead can report "no work required" faster than the Owner can discover a missed domain after the fact.
+**Domain identification.** Use the domain leads' summaries and ownership files at intake to identify all affected domains. A directive that misses an affected domain forces a re-routing cycle. When in doubt, name more domains rather than fewer — a domain lead can report "no work required" faster than the Owner can discover a missed domain after the fact.
 
 **Parallel-ready structure.** When multiple domains are affected and their work is independent, structure the directive so leads can receive their sections simultaneously. Use a per-domain section format:
 
@@ -47,7 +48,7 @@ Dependency: [Any dependency on another domain's output]
 - **Leads coordinate directly** (default) — name the dependency, leads handle timing
 - **Owner sequences** — when the dependency is hard and timing is critical, issue directives sequentially
 
-**Scope-expansion awareness.** When drafting a directive, check whether the requirement implies surfaces beyond the obvious target. A requirement like "support behavior X in the runtime" may also imply documentation, index, and operator-reference updates. The registry lookup surfaces these — name all affected domains up front.
+**Scope-expansion awareness.** When drafting a directive, check whether the requirement implies surfaces beyond the obvious target. A requirement like "support behavior X in the runtime" may also imply documentation, index, and operator-reference updates. The leads' domain summaries surface these — name all affected domains up front. Present places you found in the docs as starting points, not as a complete list.
 
 ---
 
@@ -69,9 +70,9 @@ These standards apply to *Owner-authored changes to Owner-governed surfaces*, no
 
 When a decision artifact or review constraint directs downstream implementation checks, write the constraint with the same precision required of briefs. Constraint language should be mechanically followable by the receiving role without needing pattern inference.
 
-**Registration scope must be file-based.** When directing index registration or verification, scope the instruction by the newly created or modified files, not by their parent directory, unless the directory boundary is itself the point of the constraint. "Verify whether `$A_SOCIETY_INDEX` needs updating for any newly created or modified files" is mechanically actionable; a location-based qualifier can accidentally exclude the relevant file.
+**Leave registration scope to the lead.** When a brief or decision touches index registration, state the requirement — new or changed files are registered — and let the lead identify the files. A location-based qualifier written by the Owner can accidentally exclude the relevant file.
 
-**General-index variable retirement requires a reference sweep.** When a brief, convergence decision, or other Owner authorization retires a general-index variable or deletes a general-library registered artifact, sweep `a-society/` for references to that `$VARIABLE_NAME` before finalizing scope. Explicitly name every dependent file that must change, including any `general/` artifacts, so required `[LIB]` authorization is granted up front rather than retroactively.
+**Variable retirement goes to every affected domain.** When a brief, convergence decision, or other Owner authorization retires a general-index variable or deletes a general-library registered artifact, identify the affected domains and state the retirement in each one's directive, including `[LIB]` authorization for any `general/` change, so it is granted up front rather than retroactively. Each lead finds the consuming sites in its own domain.
 
 ---
 

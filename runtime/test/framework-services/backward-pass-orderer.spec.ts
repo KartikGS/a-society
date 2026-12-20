@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import { IMPROVEMENT_CHOICE_MODE } from '../../shared/protocol-constants.js';
 import {
   buildBackwardPassPlan,
+  computeBackwardPassPlan,
   deterministicFindingsFilePath,
   locateFindingsFiles,
   locateAllFindingsFiles,
@@ -221,4 +222,77 @@ it('feedback entry has correct fields', () => {
   expect(feedbackEntry.stepType).toBe('feedback');
   expect(feedbackEntry.sessionInstruction).toBe('new-session');
   expect(feedbackEntry.findingsRolesToInject).toEqual([]);
+});
+
+it('computeBackwardPassPlan: part nodes join the plan in combined-workflow order', () => {
+  const recordDir = fs.mkdtempSync(path.join(tmpdir(), 'bp-parts-'));
+  try {
+    fs.writeFileSync(path.join(recordDir, 'workflow.yaml'), [
+      'workflow:',
+      '  name: Parts',
+      '  nodes:',
+      '    - id: owner-intake',
+      '      role: owner',
+      '    - id: ta-design',
+      '      role: technical-architect',
+      '    - id: owner-closure',
+      '      role: owner',
+      '  edges:',
+      '    - from: owner-intake',
+      '      to: ta-design',
+      '    - from: ta-design',
+      '      to: owner-closure',
+      '',
+    ].join('\n'));
+    fs.mkdirSync(path.join(recordDir, 'workflow-parts'));
+    fs.writeFileSync(path.join(recordDir, 'workflow-parts', 'ta-design.yaml'), [
+      'part:',
+      '  nodes:',
+      '    - id: framework-services-implementation',
+      '      role: framework-services-developer',
+      '    - id: orchestration-implementation',
+      '      role: orchestration-developer',
+      '  edges:',
+      '    - from: ta-design',
+      '      to: framework-services-implementation',
+      '    - from: framework-services-implementation',
+      '      to: orchestration-implementation',
+      '    - from: orchestration-implementation',
+      '      to: owner-closure',
+      '',
+    ].join('\n'));
+
+    const plan = computeBackwardPassPlan(recordDir, 'a-society-feedback', IMPROVEMENT_CHOICE_MODE.GRAPH_BASED);
+    expect(plan.entries.map(entry => entry.role)).toEqual([
+      'owner',
+      'technical-architect',
+      'framework-services-developer',
+      'orchestration-developer',
+      'a-society-feedback',
+    ]);
+    expect(sortedEdges(plan.edges)).toEqual(sortedEdges([
+      { from: 'technical-architect', to: 'owner' },
+      { from: 'framework-services-developer', to: 'technical-architect' },
+      { from: 'orchestration-developer', to: 'framework-services-developer' },
+      { from: 'owner', to: 'a-society-feedback' },
+    ]));
+  } finally {
+    fs.rmSync(recordDir, { recursive: true, force: true });
+  }
+});
+
+it('computeBackwardPassPlan: keeps the missing-file and wrapper messages', () => {
+  const recordDir = fs.mkdtempSync(path.join(tmpdir(), 'bp-parts-'));
+  try {
+    const workflowPath = path.join(recordDir, 'workflow.yaml');
+    expect(() => computeBackwardPassPlan(recordDir, 'a-society-feedback', IMPROVEMENT_CHOICE_MODE.GRAPH_BASED))
+      .toThrow(`Cannot read workflow file at ${workflowPath}: file does not exist`);
+    fs.writeFileSync(workflowPath, 'workflow:\n  name: x\n  nodes: []\n  edges: []\n');
+    fs.mkdirSync(path.join(recordDir, 'workflow-parts'));
+    fs.writeFileSync(path.join(recordDir, 'workflow-parts', 'ghost.yaml'), 'part:\n  nodes: []\n  edges: []\n');
+    expect(() => computeBackwardPassPlan(recordDir, 'a-society-feedback', IMPROVEMENT_CHOICE_MODE.GRAPH_BASED))
+      .toThrow(`Cannot read workflow file at ${workflowPath}: Workflow parts do not combine: workflow-parts/ghost.yaml: the flow has no node "ghost".`);
+  } finally {
+    fs.rmSync(recordDir, { recursive: true, force: true });
+  }
 });

@@ -16,12 +16,25 @@ All notable changes to A-Society will be documented here.
 
 ### Runtime
 
+- **Workflow parts.** A flow's `workflow.yaml` now holds its lead level, and only Owner nodes may change it. Any other node adds the steps below itself in `workflow-parts/<node-id>.yaml`, which only that node writes. The runtime combines the two for routing, validation, the backward pass, and the graph, which grows when a lead adds its part. API mode rejects a bad workflow write before it lands; agent mode sends the role a repair message before its handoff is applied. See `runtime/contracts/workflow.md`.
 - **Update** is offered only when a project is behind by a release line (the minor version while on 0.x, the major version from 1.0 on); patch releases no longer prompt.
 - Feedback reports are now saved in the workspace's `.a-society/feedback/` folder instead of inside the checkout, and the chat shows where each report was saved, with a link to the submission steps. If you have reports in `a-society/feedback/` from an earlier version, move them out before your next `git pull`; see "Submitting a feedback report" in `runtime/INVOCATION.md`.
 - `A_SOCIETY_WORKSPACE` sets the workspace folder explicitly, so a second checkout's runtime can run on another port against a separate workspace. `A_SOCIETY_OPEN_BROWSER=false` skips opening a browser tab at startup.
 
 ### Library
 
+- **Work delegation by domain.** Each role decides at its own level and hands lower-level work to the role that owns it. The Owner routes from docs to domain leads, and each lead plans its own part of the flow. When nothing is wrong, work is checked only by the role that did it and by its reviewer, and roles above rely on the reported result. To migrate a project's `a-docs/`:
+  - Add the work-delegation invariant from `general/instructions/agents.md` to `agents.md`. It counts as one invariant.
+  - List `agents.md` first in every role's `required-readings.yaml`.
+  - Add a domain summary to each domain lead's `ownership.yaml` in the new `summary` field. A domain lead is a role the Owner allocates work to. In an Owner-only Update flow, write a first summary for each lead from its docs; the lead corrects it the next time it finishes work.
+  - In the Owner's `required-readings.yaml`, list each domain lead's ownership file. Remove specialists' ownership files. Move documents that only some Owner nodes need to those nodes.
+  - Re-sync the Owner role and its support docs (brief writing, review behavior, log management, closure) with the general templates. The Owner works from docs, validates from leads' reports, and does not repeat reported checks.
+  - Re-copy the workflow-plan template. The plan now lists domains and leads instead of touched surfaces, and its path is lead-level.
+  - In the workflow and in any project-local complexity guide, route intake to domain leads rather than to roles under them, and remove node work that repeats a check another node already reported.
+  - Give each domain lead's node a `work` bullet that names the runtime workflow contract, so the lead receives it and can add the nodes for its own part of the flow.
+  - Only Owner nodes may change a flow's `workflow.yaml`. If a non-Owner role in your project edits it today, that role must put its nodes in its own part of the flow instead. The runtime's repair message tells the role where.
+  - Remove instructions in project docs that tell a role to repeat a check another role already reported, or not to rely on another role's report.
+  - Executable projects: add the test-run rule to the testing standards. When nothing fails, the suite runs at most twice per piece of work, once by the implementer and once by the reviewer, and the reviewer may rely on an implementer's run that already covers what it reviews. Use the updated completion-report and test-run report format from `general/project-types/executable/instructions/development/main.md`.
 - Owner log-management and closure templates, and the log instruction: verify the log's own taxonomy and current-state wording whenever project vocabulary changes, and fix small residuals in the flow instead of queuing them.
 - The version-record instruction states the release-line update rule and is now listed in the general index.
 
@@ -29,6 +42,7 @@ All notable changes to A-Society will be documented here.
 
 - The documentation site (a-society.dev) now lives in this repository under `site/`.
 - `CONTRIBUTING.md` accepts pull requests that add a feedback report.
+- A-Society's own docs follow work delegation by domain. The Curator, Technical Architect, Technical Writer, and Marketing Lead each keep a domain summary, and the site explains delegation, workflow parts, and the 0.4.0 Update.
 
 ---
 

@@ -1,6 +1,6 @@
 # How to Construct a Complexity-Proportional Workflow
 
-*This document is a companion to `$INSTRUCTION_WORKFLOW` and `$INSTRUCTION_WORKFLOW_MODIFY`. Read those documents to understand workflow creation and static modification. Read this document at intake — when the Owner must decide which workflow path a given task requires.*
+*This document is a companion to `$INSTRUCTION_WORKFLOW` and `$INSTRUCTION_WORKFLOW_MODIFY`. Read those documents to understand workflow creation and static modification. Read this document at intake — when the Owner must decide the lead-level path a given task requires.*
 
 This is the reusable complexity-routing model. Projects should usually instantiate it in a project-local operational workflow or complexity document and route live execution through that local doc rather than pointing agents here directly.
 
@@ -8,25 +8,25 @@ This is the reusable complexity-routing model. Projects should usually instantia
 
 ## The Problem
 
-A complexity-blind workflow applies uniform overhead to every task. The same role sequence is forced onto a two-line maintenance fix and a multi-domain structural change. For simple tasks, the workflow becomes more expensive than the work itself; for complex tasks, the fixed sequence still misses the real question: which surfaces and authorities are actually in play?
+A complexity-blind workflow applies uniform overhead to every task. The same role sequence is forced onto a two-line maintenance fix and a multi-domain structural change. For simple tasks, the workflow becomes more expensive than the work itself; for complex tasks, the fixed sequence still misses the real question: which domains and authorities are actually in play?
 
-The solution is **proportional, surface-driven workflow construction**. The same governing principles and hard rules apply to every flow, but the path is derived from the touched permanent surfaces, their truth owners, and the unique gates the work actually needs.
+The solution is **proportional, delegated workflow construction**. The same governing principles and hard rules apply to every flow. The Owner derives the lead-level path from the domains the work affects; each domain lead derives its own part from the surfaces it touches. Both add only the gates the work actually needs.
 
 ---
 
 ## The Dynamic Complexity Model
 
-At intake, the Owner conducts a complexity analysis and constructs a workflow plan. The plan specifies the touched surfaces, the roles to engage, the nodes to traverse, and the artifacts to produce. For trivial tasks, this may be a direct Owner or single-owner flow with only intake and closure. For complex, multi-domain tasks, it may include design, parallel execution, independent review, and registration nodes.
+At intake, the Owner talks the request through with the human from what the docs say, conducts a complexity analysis, and writes a workflow plan at the domain-lead level: the affected domains, the lead for each, what each lead must deliver, and any Owner gates. Each lead plans its own part when it is engaged — the surfaces it touches, the roles under it, and any design, implementation, review, or registration nodes. For trivial tasks, the flow may be Owner-only or one lead between intake and closure. For complex, multi-domain tasks, it may include parallel lead tracks and joins.
 
 The workflow is not a fixed template applied uniformly. It is **constructed per task**, governed by the same hard rules, and scaled to the task's actual demands.
 
-Four principles govern the model:
+Three principles govern the model:
 
-**1. Surface-first routing.** Before choosing a tier, identify which permanent surfaces the task touches and which roles own their truth. Workflow shape is derived from those surfaces, not from habit or from a default phase sequence.
+**1. Domain-first routing.** Before choosing a tier, identify which domains the task affects, from the domain leads' summaries and ownership files. The Owner does not predict the files, nodes, or artifacts inside a domain; the lead identifies them. Workflow shape is derived from the domains and their surfaces, not from habit or from a default phase sequence.
 
-**2. Start from the smallest legal path.** The default path is `Owner intake -> touched-surface work -> Owner closure`. Add nodes only when they add unique value that the smaller path cannot provide safely.
+**2. Start from the smallest legal path.** The default path is `Owner intake -> domain-lead work -> Owner closure`. Add nodes only when they add unique value that the smaller path cannot provide safely.
 
-**3. Gates are conditional, not ceremonial.** Add a design, review, approval, or registration node only when it contributes unique decision value, unique review value, or unique stewardship value. Do not preserve a gate merely because a previous workflow version had one.
+**3. Gates are conditional, not ceremonial.** Add a design, review, approval, or registration node only when it contributes unique decision value, unique review value, or unique stewardship value. Do not preserve a gate merely because a previous workflow version had one. This applies at every level: the Owner adds Owner gates, and each lead adds nodes in its own part.
 
 ---
 
@@ -44,8 +44,8 @@ Is the task possible at all? If no: tell the user directly, explain why (invaria
 
 Can the task be handled by the existing structure? Two dimensions, both must be true:
 
-- *Role authority:* Does some defined role own or have standing authority over each touched surface?
-- *Workflow routability:* Can the touched surfaces be served by the project's existing workflow families and node types?
+- *Role authority:* Does some defined role own or have standing authority over each affected domain?
+- *Workflow routability:* Can the work be served by the project's existing workflow families and node types?
 
 If either dimension fails, a structural gap exists.
 
@@ -85,7 +85,7 @@ At intake, the Owner evaluates the task against five axes:
 | **2. Shared artifact impact** | Does it modify any public, shared, or load-bearing artifact? |
 | **3. Dependency between steps** | Do later steps depend on decisions made in earlier steps? |
 | **4. Reversibility** | Can the change be easily undone? |
-| **5. Scope size** | How many files, systems, or roles are affected? |
+| **5. Scope size** | How many domains, systems, or roles are affected? |
 
 Each axis is a signal, not a binary threshold. The Owner reads the combination to assess where the task falls on the complexity spectrum and routes accordingly.
 
@@ -99,11 +99,11 @@ A workflow plan must specify:
 
 1. **Complexity assessment** — a summary of the five-axis evaluation.
 2. **Routing decision** — which tier the task routes to, and why.
-3. **Touched surfaces and truth owners** — which permanent surfaces are in scope and which roles are accountable for them.
-4. **Path definition** — the roles or nodes to engage, in order. Start from the smallest legal path and add only the gates the work actually needs.
+3. **Domains and leads** — which domains the work affects, the lead who owns each, and what each lead must deliver.
+4. **Path definition** — the domain leads and Owner gates, in order or in parallel. Start from the smallest legal path; leads add the nodes under them.
 5. **Known unknowns** — downstream decisions better made by a later role once engaged.
 
-The workflow plan is always the first authorization point for the flow. Additional approval or review nodes are required only when the touched surfaces and risk profile call for them.
+The workflow plan is always the first authorization point for the flow. Additional approval or review nodes are required only when the affected domains and risk profile call for them.
 
 **Plan artifact validation:** After the plan is drafted and before writing any downstream brief, the Owner must confirm that `owner-workflow-plan.md` exists in the record folder and that its YAML frontmatter satisfies all required fields per `$GENERAL_OWNER_WORKFLOW_PLAN_TEMPLATE`.
 
@@ -111,12 +111,12 @@ The workflow plan is always the first authorization point for the flow. Addition
 
 ## Gate Triggers
 
-Use these triggers when deciding whether the smallest legal path needs additional nodes:
+The Owner and each lead use these triggers, each within its own part of the flow, when deciding whether the smallest legal path needs additional nodes:
 
 - **Design node:** add when standing design does not already govern the work, when the change alters boundaries or contracts, or when multiple implementers need a shared design.
 - **Independent approval or review node:** add when the work changes shared promises, shared library surfaces, another role's owned truth surfaces, or any other high-impact area where the same role should not both authorize and verify its own change.
 - **Registration or stewardship node:** add when a separate role owns indexes, guides, or other stewardship surfaces that must be updated in-band with the work.
-- **Parallel tracks and join:** add when multiple touched-surface tracks are independent enough to proceed concurrently and later converge. When a single role's scope within the flow spans genuinely independent sub-domains, split those sub-domains into separate parallel tracks rather than forcing a sequential single-role path. Ask: could two agents work on these simultaneously without producing a conflict or dependency? If yes, split the track and assign a dedicated lead per sub-domain.
+- **Parallel tracks and join:** add when multiple tracks are independent enough to proceed concurrently and later converge. When a single role's scope within the flow spans genuinely independent sub-domains, split those sub-domains into separate parallel tracks rather than forcing a sequential single-role path. Ask: could two agents work on these simultaneously without producing a conflict or dependency? If yes, split the track and assign a dedicated lead per sub-domain.
 
 If none of these triggers apply, do not add the node.
 
@@ -124,7 +124,7 @@ If none of these triggers apply, do not add the node.
 
 ## Workflow Tiers
 
-There are three tiers. The Owner selects the appropriate tier at intake based on the complexity analysis and the touched-surface map.
+There are three tiers. The Owner selects the appropriate tier at intake based on the complexity analysis and the affected domains.
 
 ### Tier 1 — Direct Flow
 
@@ -135,9 +135,9 @@ There are three tiers. The Owner selects the appropriate tier at intake based on
 - Reversibility: high
 - Scope size: one role or one tightly bounded ownership area
 
-**Path:** Owner intake -> direct work by the touched truth owner(s) -> Owner closure.
+**Path:** Owner intake -> direct work by one domain lead -> Owner closure.
 
-This may be Owner-only or may involve one non-Owner role, depending on who owns the touched surfaces. No extra design, approval, or registration node is required unless a gate trigger applies.
+This may be Owner-only or may involve one domain lead, depending on which domain the work affects. No extra design, approval, or registration node is required unless a gate trigger applies.
 
 ### Tier 2 — Targeted Routed Flow
 
@@ -146,7 +146,7 @@ This may be Owner-only or may involve one non-Owner role, depending on who owns 
 - Shared artifact impact: moderate
 - Dependency between steps: some, but the flow is still mostly linear
 - Reversibility: moderate
-- Scope size: one primary truth-owner track plus one optional design, review, or registration gate
+- Scope size: one primary domain-lead track plus one optional design, review, or registration gate
 
 **Path:** Owner intake -> targeted domain path -> Owner closure.
 
@@ -167,11 +167,13 @@ Tier 3 is for flows that truly need parallel tracks, joins, multiple gate types,
 
 ---
 
-## Incremental Pipeline Definition
+## Lead-Shaped Paths
 
-For Tier 2 and Tier 3 flows, the Owner defines the known path at intake and marks open decisions as known unknowns in the workflow plan. Engaged roles may define later segments only when they are the legitimate authority to do so and only before producing the next handoff.
+The Owner defines the lead-level path at intake and marks open decisions as known unknowns in the workflow plan. Only the Owner changes the lead-level path.
 
-This is not permission to defer structure indefinitely. Each agent must define the next handoff before producing it. An undefined next step at a handoff point is a gap — it must be surfaced explicitly rather than improvised.
+Each domain lead shapes its own part of the flow: before handing off into that part, it adds the nodes and edges below it, following the runtime workflow contract, and changes nothing outside it. The nodes it adds are for roles under it, never the Owner. The part ends at the nodes the lead itself hands off to; changing those end points goes back to the Owner. A node inside a lead's part may shape a part below itself in the same way. The lead states in its handoff artifact which nodes it added and why. Work it finds in another lead's domain goes to that lead, or back to the Owner to route.
+
+This is not permission to defer structure indefinitely. Each role must define the next handoff before producing it. An undefined next step at a handoff point is a gap — it must be surfaced explicitly rather than improvised.
 
 ---
 
@@ -182,7 +184,7 @@ All hard rules from `$INSTRUCTION_WORKFLOW_MODIFY` apply unchanged to the dynami
 | Rule | How it applies to all tiers |
 |---|---|
 | 1. Every handoff produces a written artifact | The workflow plan is the first artifact. Every handoff that occurs must still carry an artifact. |
-| 2. Authorization before implementation | Satisfied at all tiers: the workflow plan is always the first authorization point; higher-impact work adds an independent approval or review node when the touched surfaces require it. |
+| 2. Authorization before implementation | Satisfied at all tiers: the workflow plan is always the first authorization point; higher-impact work adds an independent approval or review node when the affected domains or touched surfaces require it. |
 | 3. Each step owned by exactly one role | Applies unchanged. |
 | 4. Workflow indexed before referenced | Applies unchanged. |
 | 5. No step requires context not produced by a prior step | Applies unchanged. |

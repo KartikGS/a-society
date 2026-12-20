@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import type { WorkflowDefinition, WorkflowDocument, WorkflowNode } from '../../shared/workflow-graph.js';
+import { RECORD_WORKFLOW_FILENAME, loadRecordWorkflow } from '../framework-services/workflow-parts.js';
 
-export const CANONICAL_WORKFLOW_FILENAME = 'workflow.yaml';
+export const CANONICAL_WORKFLOW_FILENAME = RECORD_WORKFLOW_FILENAME;
 const PROJECT_WORKFLOW_RELATIVE_PATH = path.join('a-docs', 'workflow', 'main.yaml');
 
 export function findWorkflowFilePath(recordFolderPath: string): string | null {
@@ -38,17 +39,8 @@ export function resolveFlowWorkflow(
   workspaceRoot: string,
   projectNamespace: string
 ): WorkflowDefinition {
-  const recordWorkflowPath = findWorkflowFilePath(recordFolderPath);
-  if (!recordWorkflowPath) {
-    throw new Error(`Workflow file not found in ${recordFolderPath}`);
-  }
-
-  const recordDoc = parseWorkflowFile(recordWorkflowPath);
-  if (!isWorkflowDefinition(recordDoc)) {
-    throw new Error(`Workflow file at ${recordWorkflowPath} must contain a workflow object`);
-  }
-
-  const recordWorkflow = recordDoc.workflow;
+  // The record's workflow.yaml combined with its workflow parts.
+  const recordWorkflow = loadRecordWorkflow(recordFolderPath);
   const canonicalPath = canonicalWorkflowDefinitionPath(workspaceRoot, projectNamespace);
   if (!fs.existsSync(canonicalPath)) {
     return recordWorkflow;

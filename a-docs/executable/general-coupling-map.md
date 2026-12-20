@@ -12,10 +12,11 @@ This document is the standing reference for the coupling surface between A-Socie
 | Element | Dependency | Executable capability |
 |---|---|---|
 | Index table format | Yes | Path validation |
-| Runtime workflow YAML contract (`$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT`) | Yes | Workflow graph validation, node-entry injection, active-flow routing, backward-pass planning, `human-colab` operator handoff- and closure-approval gate, `await-all-inputs` AND-join scheduling |
-| Runtime records contract (`$A_SOCIETY_RUNTIME_RECORDS_CONTRACT`) | Yes | Draft flow creation, initialization flow creation, file-tool write scoping, host agent write scoping (agent mode), backward-pass artifact placement |
+| Runtime workflow YAML contract (`$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT`), including workflow parts | Yes | Workflow composition (`workflow.yaml` plus `workflow-parts/<node-id>.yaml`), workflow graph validation and write authorship (only Owner nodes change `workflow.yaml`; a node writes only its own part), node-entry injection (including the contract-injection trigger), active-flow routing, backward-pass planning, `human-colab` operator handoff- and closure-approval gate, `await-all-inputs` AND-join scheduling |
+| Runtime records contract (`$A_SOCIETY_RUNTIME_RECORDS_CONTRACT`) | Yes | Draft flow creation, initialization flow creation, file-tool write scoping, host agent write scoping (agent mode), workflow-part placement, backward-pass artifact placement |
 | `$A_SOCIETY_RUNTIME_ADOCS_MANIFEST` file format and `copy` source paths | Yes | Scaffolding and runtime health checks |
 | `a-docs/roles/<role-id>/required-readings.yaml` schema | Yes | Runtime context injection |
+| `a-docs/roles/<role-id>/ownership.yaml` `surfaces[].path` (described in `$INSTRUCTION_OWNERSHIP`) | Yes | Runtime health checks: every project file must fall under some role's surface. No other key is read, including the optional domain `summary` |
 | `.a-society/skills/<name>/SKILL.md` frontmatter (`name`, `description`) | Yes | Skill library discovery, role configuration, context injection |
 | MCP `tools/list` and `tools/call` wire formats, with deterministic namespaced tool ordering | Yes | MCP validate-on-save, tool snapshotting, namespaced tool execution, provider prompt-cache prefix stability |
 | `.a-society/state/<project>/<flow>/roles/<roleKey>/capabilities.json` `mcpServers` field | Yes | Per-flow role configuration and MCP server selection |
@@ -35,7 +36,7 @@ Rows that depend on `a-docs/` content are still standing executable dependencies
 | Maintained guidance surface | Executable capability | Status |
 |---|---|---|
 | `$INSTRUCTION_INDEX` | Path validation | Closed — capability wording plus manual fallback |
-| `$INSTRUCTION_WORKFLOW_GRAPH` | Workflow graph validation / backward-pass planning | Closed — points to `$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT` for runtime schema and interpretation |
+| `$INSTRUCTION_WORKFLOW_GRAPH` | Workflow graph validation / workflow composition / node-entry injection / backward-pass planning | Closed — points to `$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT` for runtime schema, interpretation, and workflow parts. Its advice to give each lead node a `work` bullet that names the runtime workflow contract relies on the runtime's contract-injection trigger (`runtime/src/context/session-entry.ts`); if that trigger changes, this guidance changes with it |
 | `$INSTRUCTION_WORKFLOW_MODIFY` | Backward-pass planning | Closed — capability wording plus manual fallback |
 | `$INSTRUCTION_WORKFLOW_COMPLEXITY` | Backward-pass planning | Closed — capability wording plus manual fallback |
 | `$A_SOCIETY_RUNTIME_RECORDS_CONTRACT` | Flow record placement / backward-pass artifact placement | Closed — authoritative runtime contract for active record placement, writable scope, and metadata |
@@ -44,6 +45,7 @@ Rows that depend on `a-docs/` content are still standing executable dependencies
 | `$A_SOCIETY_RUNTIME_INVOCATION` | Operator-facing executable behavior | Closed — sole surviving default operator-facing reference |
 | `$A_SOCIETY_EXECUTABLE_HOST_AGENTS` | Host agent gateway (agent mode) | Closed — capability evidence behind each adapter's supported version range; operator behavior is in `$A_SOCIETY_RUNTIME_INVOCATION` |
 | `$INSTRUCTION_A_SOCIETY_VERSION_RECORD` | Version comparison | Closed — states the release-line update rule (an update is offered only when a project is behind by a release line) |
+| `$INSTRUCTION_OWNERSHIP` | Runtime health checks (ownership coverage) | Closed — states that a project path no role file covers is a gap, found by a validation sweep |
 
 ---
 
