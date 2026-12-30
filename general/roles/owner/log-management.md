@@ -2,7 +2,7 @@
 
 ## Intake Validity Sweep
 
-After forming an intake scope assessment, sweep the project's Next Priorities entries for overlap with the files, design areas, or concepts this flow is likely to touch.
+After forming an intake scope assessment, sweep the project's Next Priorities entries for overlap with the domains, design areas, or concepts this flow affects.
 
 For each overlap, evaluate whether prior work has:
 

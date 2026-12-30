@@ -1,4 +1,16 @@
 role: technical-architect
+summary: >-
+  The runtime that runs flows: the local server and browser UI, each role's
+  turn through an LLM API or a supported coding agent, context loading,
+  handoff routing, human approvals, closure, and the backward pass. Also the
+  services the runtime relies on: workflow validation (including the parts
+  domain leads add below their own nodes), project scaffolding and health
+  checks, and the Update offer. Under the Technical Architect, who designs it
+  and reviews the result, the Framework Services Developer builds the
+  deterministic services, the Orchestration Developer the orchestration,
+  server, and operator reference, and the UI Developer the browser UI. The
+  runtime contracts are this domain's; the reusable library and indexes
+  belong to the Curator, and the public site to the Technical Writer.
 surfaces:
   - path: a-docs/roles/technical-architect/
     scope: "Technical Architect role truth, support-doc truth, startup-context file, and ownership file"

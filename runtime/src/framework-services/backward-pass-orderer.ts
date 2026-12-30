@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { findWorkflowFilePath, parseWorkflowFile } from '../context/workflow-file.js';
+import { loadRecordWorkflow, RECORD_WORKFLOW_FILENAME } from './workflow-parts.js';
 import { IMPROVEMENT_CHOICE_MODE, OWNER_BASE_ROLE_ID } from '../../shared/protocol-constants.js';
 import type { ProtocolImprovementChoiceMode } from '../../shared/protocol-constants.js';
 import { parseRoleIdentity } from '../../shared/role-id.js';
@@ -291,14 +291,13 @@ export function computeBackwardPassPlan(
   feedbackRole: string,
   mode: BackwardPassMode,
 ): BackwardPassPlan {
-  const workflowFilePath = findWorkflowFilePath(recordFolderPath);
-  if (!workflowFilePath) {
-    throw new Error(`Cannot read workflow file at ${path.join(recordFolderPath, 'workflow.yaml')}: file does not exist`);
+  const workflowFilePath = path.join(recordFolderPath, RECORD_WORKFLOW_FILENAME);
+  if (!fs.existsSync(workflowFilePath)) {
+    throw new Error(`Cannot read workflow file at ${workflowFilePath}: file does not exist`);
   }
 
   try {
-    const parsed = parseWorkflowFile(workflowFilePath);
-    const frontmatter = parseRecordWorkflowFrontmatter(parsed);
+    const frontmatter = parseRecordWorkflowFrontmatter({ workflow: loadRecordWorkflow(recordFolderPath) });
     return buildBackwardPassPlan(
       frontmatter.workflow.nodes,
       frontmatter.workflow.edges,

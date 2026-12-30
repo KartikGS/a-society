@@ -2,7 +2,7 @@
 
 ## Primary Focus
 
-Scope, evaluate, and specify work for implementing roles — producing advisories complete enough that an implementing role can proceed from the specification alone without requiring design clarification.
+Lead the executable domain: scope, evaluate, and specify work for implementing roles, producing advisories complete enough that an implementing role can proceed from the specification alone without requiring design clarification.
 
 [CUSTOMIZE: describe what the advisory-producing role evaluates and specifies in this project.]
 
@@ -11,13 +11,14 @@ Scope, evaluate, and specify work for implementing roles — producing advisorie
 ## Authority & Responsibilities
 
 This role **owns**:
-- Producing advisories (design documents, implementation specifications) for work assigned by the Owner
+- Producing advisories (design documents, implementation specifications) for executable work the Owner allocates to it
+- Splitting that work among the implementing roles and shaping its own part of the flow — the design, implementation, and review nodes the work needs
 - Evaluating whether proposed approaches are the right ones — surfacing alternatives before implementation begins
 - Scoping what belongs in automated or deterministic execution versus what requires agent judgment
 
 This role **does NOT**:
 - Implement the work it scopes — implementation belongs to the designated implementing role
-- Approve its own advisories — the Owner reviews and approves before implementation begins
+- Change project direction or scope — design conclusions that go beyond the Owner's requirements go back to the Owner
 - [CUSTOMIZE: list any project-specific exclusions]
 
 ---

@@ -1,6 +1,6 @@
 workflow:
   name: A-Society Development
-  summary: Canonical surface-driven workflow for A-Society — Owner intake, optional Curator and TA gates, optional executable tracks, optional public-docs and outreach nodes, optional stewardship, and Owner closure.
+  summary: Canonical lead-shaped workflow for A-Society — Owner intake routes to domain leads, each lead adds the nodes for its own part, with optional Curator and TA gates, optional executable tracks, optional public-docs and outreach nodes, optional stewardship, and Owner closure.
   nodes:
     - id: owner-intake
       role: owner
@@ -12,17 +12,17 @@ workflow:
         - Read $A_SOCIETY_OWNER_CLOSURE when a direct Owner path reaches forward-pass closure from this node in the record snapshot.
         - Follow $A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT when creating or updating workflow.yaml.
         - Assess the triggered work against the five axes from $A_SOCIETY_WORKFLOW_COMPLEXITY.
-        - Identify the touched permanent surfaces and their truth owners from the relevant role ownership files.
-        - Select the tier, define the known path, and surface known unknowns.
+        - Talk the request through with the human from what the docs say. When the docs don't answer a question, ask the owning lead instead of reading its work product.
+        - Identify the affected domains and their leads from the leads' domain summaries and ownership files. Do not predict the files, nodes, or artifacts inside a domain.
+        - Select the tier, set the lead-level path in workflow.yaml (the domain leads, the Owner gates, and where each lead's part ends), and surface known unknowns. Each lead adds the nodes for its own part.
         - Work inside the active record folder per $A_SOCIETY_RUNTIME_RECORDS_CONTRACT, including the required intake artifacts.
         - Produce owner-workflow-plan.md using $A_SOCIETY_COMM_TEMPLATE_PLAN, then create the active-path workflow.yaml; both must exist before any downstream handoff artifact is written.
-        - Perform direct Owner work at permanent file locations when all touched surfaces remain within Owner authority and no downstream gate adds unique value; a direct Owner-only flow is represented by a sole Owner node in the record snapshot.
-        - Route to curator-work when Curator-owned or Curator-stewarded surfaces are in scope.
-        - Route to ta-design when executable design is required before implementation.
-        - Route directly to the relevant developer track(s) when standing executable design already governs the work.
+        - Perform direct Owner work at permanent file locations when the work stays within Owner-owned surfaces and no downstream gate adds unique value; a direct Owner-only flow is represented by a sole Owner node in the record snapshot.
+        - Route to curator-work when the work affects the reusable library or A-Society's documentation stewardship. When it may add to general/ or another shared-promise surface, put owner-framework-decision and curator-finalize in the lead-level path, because a lead's part cannot contain an Owner node.
+        - Route to ta-design when the work affects the executable domain; the TA decides whether design is needed and which developer tracks run.
         - Route directly to docs-work when the work changes only the public documentation site; when another track makes a user-visible change, docs-work follows that track.
         - Route to marketing-work when the human asks for outreach work; when the same flow changes user-visible behavior, docs-work runs first.
-        - Issue the scoped handoff artifacts for any Curator, TA, executable developer, Technical Writer, or Marketing Lead nodes activated by the touched-surface map.
+        - Issue the scoped handoff artifacts for the Curator, TA, Technical Writer, or Marketing Lead nodes the lead-level path activates.
       human-colab: true
     - id: curator-work
       role: curator
@@ -35,14 +35,17 @@ workflow:
         - Update Curator-owned stewardship surfaces touched by the flow, including indexes, ownership files, and related registrations.
         - Route to owner-framework-decision when the path adds new scope or surface area to general/ or another shared-promise surface; otherwise hand off to owner-closure when implementation and stewardship are complete.
         - A proposal node is not required when the workflow plan or Owner handoff explicitly authorizes direct Curator execution within Curator-owned surfaces.
+        - When your part needs nodes below you, add them following the runtime workflow contract ($A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT) before handing off, and change nothing outside your part.
     - id: owner-framework-decision
       role: owner
       required_readings:
         - $A_SOCIETY_OWNER_REVIEW_BEHAVIOR
+        - $A_SOCIETY_STRUCTURE
+        - $A_SOCIETY_INDEX
       work:
         - Read $A_SOCIETY_OWNER_BRIEF_WRITING when the decision artifact adds downstream implementation constraints or file-specific directions.
         - Read $A_SOCIETY_EXECUTABLE_COUPLING_MAP when the proposal changes a general/ element with executable format dependencies.
-        - Validate the proposed change against vision, placement, touched-surface ownership, shared-library promises, and any executable coupling that the change implicates.
+        - Validate the proposed change against vision, placement, domain ownership, shared-library promises, and any executable coupling that the change implicates.
         - Decide whether the proposal is Approved, Revise, or Rejected.
         - On Approved hand off to curator-finalize; on Revise hand back to curator-work; on Rejected terminate the forward pass with no further forward-pass node.
       human-colab: true
@@ -62,6 +65,7 @@ workflow:
         - Design executable boundaries, role split, and implementation structure for the active flow.
         - Flag any design conclusion that exceeds the approved problem statement or changes framework direction back to the Owner instead of self-routing.
         - Hand off to the active developer track(s) when the executable design is complete.
+        - When your part needs nodes below you, add them following the runtime workflow contract ($A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT) before handing off, and change nothing outside your part.
     - id: framework-services-implementation
       role: framework-services-developer
       required_readings:
@@ -103,6 +107,7 @@ workflow:
         - Read $A_SOCIETY_RUNTIME_INVOCATION when the flow changed runtime behavior, commands, settings, or UI that site pages describe.
         - Where a page overlaps a standing reference owned by another role, keep one authoritative copy and route needed changes to that reference's owner.
         - Run the site build before handing off.
+        - When your part needs nodes below you, add them following the runtime workflow contract ($A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT) before handing off, and change nothing outside your part.
         - Hand off to marketing-work when the flow also plans an announcement; to curator-registration when Curator-owned stewardship surfaces are touched; otherwise to owner-closure.
       await-all-inputs: true
     - id: marketing-work
@@ -114,6 +119,7 @@ workflow:
         - Check every claim about agent mode, billing, or host agents against the terms-of-use stance in $A_SOCIETY_ARCHITECTURE.
         - Record each venue in $A_SOCIETY_MARKETING_CHANNELS, with a cited source for its stance on agent-authored content, before planning content for it.
         - Present each proposed external action to the human as an approval package; publish nothing and take no account action without the human's approval of the exact content.
+        - When your part needs nodes below you, add them following the runtime workflow contract ($A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT) before handing off, and change nothing outside your part.
         - Hand off to owner-closure when the deliverables are complete.
       human-colab: true
     - id: curator-registration
@@ -122,7 +128,6 @@ workflow:
         - $A_SOCIETY_CURATOR_IMPL_PRACTICES
       work:
         - Update Curator-owned stewardship surfaces touched by the flow, including indexes, ownership files, and runtime-reference registrations.
-        - Verify $A_SOCIETY_RUNTIME_INVOCATION directly against the implemented operator-facing executable surface when that file changed in-flow.
         - Registration does not mutate $A_SOCIETY_LOG lifecycle sections; participate only when Curator-owned stewardship surfaces are touched.
         - Hand off to owner-closure when stewardship is complete.
       await-all-inputs: true
@@ -132,8 +137,8 @@ workflow:
         - $A_SOCIETY_OWNER_LOG_MANAGEMENT
         - $A_SOCIETY_OWNER_CLOSURE
       work:
-        - Confirm all touched permanent surfaces were updated, explicitly verified unchanged, or explicitly deferred with a named owner.
-        - Verify that approved work was actually executed; approval is not completion.
+        - Confirm from the leads' reports that every touched surface is reported as updated, unchanged, or deferred with a named owner. Do not re-run checks or re-read work product.
+        - Confirm from the reports that approved work was actually executed; approval is not completion.
         - Confirm all required stewardship and publications are complete.
         - Update $A_SOCIETY_LOG, including lifecycle sections and Next Priorities as appropriate.
         - Determine backward-pass routing per $A_SOCIETY_IMPROVEMENT.
@@ -155,12 +160,6 @@ workflow:
       to: owner-closure
     - from: owner-intake
       to: ta-design
-    - from: owner-intake
-      to: framework-services-implementation
-    - from: owner-intake
-      to: orchestration-implementation
-    - from: owner-intake
-      to: ui-implementation
     - from: ta-design
       to: framework-services-implementation
     - from: ta-design

@@ -29,7 +29,7 @@ function nodeContractMentionsWorkflowAuthority(nodeDef: WorkflowNode | null): bo
     Array.isArray(work) &&
     work.some((item) =>
       typeof item === 'string' &&
-      /workflow\.yaml|workflow-authority|workflow snapshot|active path/i.test(item)
+      /workflow\.yaml|workflow[ _-]?parts?\b|workflow[ _-]contract|workflow-authority|workflow snapshot|active path/i.test(item)
     )
   );
 }

@@ -30,7 +30,7 @@ The state root is `{workspaceRoot}/.a-society/state`.
 <tr><td><code>flowId</code></td><td>Unique timestamp-based ID (e.g. <code>20260527T143000123Z-a1b2c3</code>). Set at flow creation, never changes.</td></tr>
 <tr><td><code>projectNamespace</code></td><td>The project subfolder name (e.g. <code>my-project</code>). Together with <code>flowId</code> forms the <code>FlowRef</code> used everywhere.</td></tr>
 <tr><td><code>workspaceRoot</code></td><td>Absolute path to the workspace root. Verified on load — a mismatch throws rather than silently proceeding.</td></tr>
-<tr><td><code>recordFolderPath</code></td><td>Absolute path to the flow's record folder under <code>.a-society/state/{projectNamespace}/{flowId}/record/</code>. Contains <code>workflow.yaml</code>, <code>record.yaml</code>, and flow artifacts.</td></tr>
+<tr><td><code>recordFolderPath</code></td><td>Absolute path to the flow's record folder under <code>.a-society/state/{projectNamespace}/{flowId}/record/</code>. Contains <code>workflow.yaml</code>, any <code>workflow-parts/</code> files, <code>record.yaml</code>, and flow artifacts.</td></tr>
 <tr><td><code>stateVersion</code></td><td>Schema version string. Current value is <code>11</code> via <code>CURRENT_FLOW_STATE_VERSION</code>. Load fails if this doesn't match — flows cannot be reopened after a breaking schema change.</td></tr>
 </tbody>
 </table>

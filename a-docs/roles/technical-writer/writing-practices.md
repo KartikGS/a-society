@@ -18,7 +18,7 @@ Check every operational fact against the implementation or its authoritative sta
 
 | Fact on the page | Check against |
 |---|---|
-| Runtime commands, environment variables, ports, runtime signals | `$A_SOCIETY_RUNTIME_INVOCATION`, then the implementation it describes |
+| Runtime commands, environment variables, ports, runtime signals | `$A_SOCIETY_RUNTIME_INVOCATION`. The Technical Architect checks it against the implementation at `ta-review`, so check the implementation yourself only for a fact it doesn't cover |
 | npm scripts and the Node.js version | The runtime's package manifest |
 | UI labels, buttons, and settings panels | The UI source under `runtime/ui/` |
 | Supported coding agents and versions | `$A_SOCIETY_EXECUTABLE_HOST_AGENTS` |

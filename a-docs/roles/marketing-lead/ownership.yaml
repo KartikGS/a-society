@@ -1,4 +1,13 @@
 role: marketing-lead
+summary: >-
+  Outreach for A-Society. The domain covers how A-Society describes itself
+  (positioning and voice), which venues accept agent-written posts and on what
+  terms (the channel registry, each stance with a cited source), what was
+  published where and how it landed (the outreach log), and the launch plans
+  and drafts made in flows. No roles work under the Marketing Lead. It has no
+  publishing authority: the human approves the exact content of every external
+  action. The public promise (vision and README) belongs to the Owner, and the
+  documentation site, including llms.txt, belongs to the Technical Writer.
 surfaces:
   - path: a-docs/roles/marketing-lead/
     scope: "Marketing Lead role truth, support-doc truth, startup-context file, and ownership file"

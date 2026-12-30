@@ -26,7 +26,25 @@ import type {
 import { getAgentModeSettings } from '../settings/settings-store.js';
 import { getRoleStateFilePath } from '../orchestration/state-paths.js';
 import { formatHostModelLabel } from '../orchestration/host-role-model.js';
-import { validateWorkflowFileContent, workflowFilePaths } from '../tools/workflow-write-validation.js';
+import {
+  isAcceptedWorkflowFile,
+  noteAcceptedWorkflowFile,
+  validateWorkflowFileContent,
+  workflowFilePaths,
+} from '../tools/workflow-write-validation.js';
+import {
+  WORKFLOW_PARTS_DIRNAME,
+  RECORD_WORKFLOW_FILENAME,
+  checkWorkflowAuthorship,
+  classifyRecordWorkflowPath,
+  composeRecordWorkflow,
+  isOwnerRole,
+  readRecordWorkflowSources,
+  type RecordWorkflowFile,
+  type RecordWorkflowSources,
+  type WorkflowWriter,
+} from '../framework-services/workflow-parts.js';
+import * as SessionStore from '../orchestration/store.js';
 import { TelemetryManager } from '../observability/observability.js';
 import { logger } from '../observability/logger.js';
 import { buildHostWritePreview } from './host-write-preview.js';
@@ -140,6 +158,56 @@ function hashFile(filePath: string): string | null {
   }
 }
 
+function hashText(content: string | null): string | null {
+  return content === null ? null : crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+interface RecordWorkflowFileState {
+  file: RecordWorkflowFile;
+  absolutePath: string;
+  content: string | null;
+  hash: string | null;
+}
+
+/** The record's workflow files at one moment: workflow.yaml and each part, by absolute path. */
+interface RecordWorkflowSnapshot {
+  sources: RecordWorkflowSources;
+  files: Map<string, RecordWorkflowFileState>;
+}
+
+function snapshotRecordWorkflow(recordFolderPath: string): RecordWorkflowSnapshot {
+  const sources = readRecordWorkflowSources(recordFolderPath);
+  const files = new Map<string, RecordWorkflowFileState>();
+  const add = (file: RecordWorkflowFile, absolutePath: string, content: string | null): void => {
+    files.set(absolutePath, { file, absolutePath, content, hash: hashText(content) });
+  };
+  add({ kind: 'frame' }, path.resolve(recordFolderPath, RECORD_WORKFLOW_FILENAME), sources.frame);
+  for (const [nodeId, content] of sources.parts) {
+    add({ kind: 'part', nodeId }, path.resolve(recordFolderPath, WORKFLOW_PARTS_DIRNAME, `${nodeId}.yaml`), content);
+  }
+  return { sources, files };
+}
+
+/** True when the node that may change `file` is running now, so its own turn checks the change. */
+function isWorkflowFileOwnerRunning(file: RecordWorkflowFile, sources: RecordWorkflowSources, flowRef: FlowRef): boolean {
+  let runningNodes: string[];
+  try {
+    runningNodes = SessionStore.loadFlowRun(flowRef)?.runningNodes ?? [];
+  } catch {
+    return false;
+  }
+  if (file.kind === 'part') return runningNodes.includes(file.nodeId);
+  // Owner nodes are always frame nodes, so a partial combination still lists them.
+  const composition = composeRecordWorkflow(sources);
+  if (composition.kind === 'unreadable') return false;
+  const nodes = composition.document.workflow.nodes;
+  return Array.isArray(nodes) && nodes.some((node) =>
+    Boolean(node && typeof node === 'object') &&
+    runningNodes.includes((node as { id?: unknown }).id as string) &&
+    isOwnerRole((node as { role?: unknown }).role)
+  );
+}
+
 interface OneTimeGrants {
   writePaths: string[];
   commands: string[];
@@ -241,6 +309,14 @@ export function buildWorkflowRepairMessage(filePath: string, errors: string[]): 
   return `Your changes left ${filePath} invalid:\n${errors.join('\n')}\nFix the file so it passes validation before emitting your handoff.`;
 }
 
+export function buildWorkflowAuthorshipRepairMessage(filePath: string, nodeId: string, errors: string[]): string {
+  return `You changed ${filePath}, which node "${nodeId}" may not change:\n${errors.join('\n')}\nRestore the file to how it was before your change, then emit your handoff.`;
+}
+
+export function buildWorkflowStrayRepairMessage(filePath: string): string {
+  return `You created ${filePath}. ${WORKFLOW_PARTS_DIRNAME}/ holds only <node-id>.yaml files; remove it before emitting your handoff.`;
+}
+
 /**
  * Builds the executor for one role turn on a host agent. Mutates `history` and the
  * context's session in place, as the API path does: user messages it adds (retries,
@@ -258,6 +334,81 @@ export function createHostTurnExecutor(input: HostTurnExecutorInput): () => Prom
     await input.onConversationMessages?.([message]);
   };
 
+  const canonicalWorkflowPath = workflowFilePaths(context.flowRef).canonicalWorkflowPath;
+  // The node making this turn's changes; workflow-file authorship is checked against it.
+  const writer: WorkflowWriter | null = nodeId && roleInstanceId ? { nodeId, roleInstanceId } : null;
+
+  /**
+   * Checks the workflow files after an attempt. The writer gets a repair for each file it
+   * left invalid this attempt, each file its node may not change, and each stray entry it
+   * created in workflow-parts/ this attempt. Null when nothing needs repair.
+   * A file the node may not change is compared with `turnStart`, the first attempt's
+   * snapshot, not with this attempt's: a change the role left in place after a repair is
+   * flagged again on the next attempt, and a file back at its turn-start content was
+   * restored, as the repair asks, and needs no repair.
+   */
+  const checkWorkflowFilesAfterTurn = (
+    before: RecordWorkflowSnapshot,
+    turnStart: RecordWorkflowSnapshot,
+    canonicalHashBefore: string | null
+  ): { invalid: boolean; messages: string[] } | null => {
+    const messages: string[] = [];
+    let invalid = false;
+
+    if (hashFile(canonicalWorkflowPath) !== canonicalHashBefore && fs.existsSync(canonicalWorkflowPath)) {
+      const errors = validateWorkflowFileContent(fs.readFileSync(canonicalWorkflowPath, 'utf8'), canonicalWorkflowPath, context.flowRef);
+      if (errors.length > 0) {
+        invalid = true;
+        messages.push(buildWorkflowRepairMessage(canonicalWorkflowPath, errors));
+      }
+    }
+
+    const after = snapshotRecordWorkflow(context.recordFolderPath);
+    const paths = new Set([...turnStart.files.keys(), ...before.files.keys(), ...after.files.keys()]);
+    for (const absolutePath of paths) {
+      const atTurnStart = turnStart.files.get(absolutePath);
+      const previous = before.files.get(absolutePath);
+      const current = after.files.get(absolutePath);
+      const hashNow = current?.hash ?? null;
+      const file = (current ?? previous ?? atTurnStart)!.file;
+
+      const authorshipErrors = writer ? checkWorkflowAuthorship(file, writer) : [];
+      if (authorshipErrors.length === 0) {
+        // A file the node may change: check what this attempt changed.
+        if ((previous?.hash ?? null) === hashNow) continue;
+        const errors = validateWorkflowFileContent(current?.content ?? null, absolutePath, context.flowRef, {
+          writer,
+          baselineContent: previous?.content ?? null,
+        });
+        if (errors.length > 0) {
+          invalid = true;
+          messages.push(buildWorkflowRepairMessage(absolutePath, errors));
+        } else {
+          noteAcceptedWorkflowFile(absolutePath, hashNow);
+        }
+        continue;
+      }
+
+      // A file the node may not change: unchanged since the turn started, or restored.
+      if ((atTurnStart?.hash ?? null) === hashNow) continue;
+      // Another running node may be changing its own file; its turn checks that change.
+      if (isWorkflowFileOwnerRunning(file, after.sources, context.flowRef)) continue;
+      if (isAcceptedWorkflowFile(absolutePath, hashNow)) continue;
+      messages.push(buildWorkflowAuthorshipRepairMessage(absolutePath, writer!.nodeId, authorshipErrors));
+    }
+
+    const previousStrays = new Set(before.sources.strayEntries);
+    for (const name of after.sources.strayEntries) {
+      if (previousStrays.has(name)) continue;
+      const strayPath = path.resolve(context.recordFolderPath, WORKFLOW_PARTS_DIRNAME, name);
+      if (classifyRecordWorkflowPath(context.recordFolderPath, strayPath)?.kind !== 'stray') continue;
+      invalid = true;
+      messages.push(buildWorkflowStrayRepairMessage(strayPath));
+    }
+
+    return messages.length > 0 ? { invalid, messages } : null;
+  };
+
   return async () => {
     const adapter = getHostAgent(context.agentId);
     const { executablePath } = getAgentModeSettings();
@@ -267,10 +418,10 @@ export function createHostTurnExecutor(input: HostTurnExecutorInput): () => Prom
     fs.mkdirSync(path.dirname(promptFile), { recursive: true });
     fs.writeFileSync(promptFile, systemPrompt, 'utf8');
 
-    const workflowPaths = Object.values(workflowFilePaths(context.flowRef));
     const grants: OneTimeGrants = { writePaths: [], commands: [], mcpTools: [] };
     const retriedDenials = new Set<string>();
     let recoveredFrom: DeliveryState | null = null;
+    let turnStartRecordWorkflow: RecordWorkflowSnapshot | null = null;
 
     for (let attempt = 0; ; attempt += 1) {
       const existing = session.hostSession?.agentId === context.agentId ? session.hostSession : undefined;
@@ -325,7 +476,9 @@ export function createHostTurnExecutor(input: HostTurnExecutorInput): () => Prom
         }
       };
 
-      const hashesBefore = workflowPaths.map(hashFile);
+      const canonicalHashBefore = hashFile(canonicalWorkflowPath);
+      const recordWorkflowBefore = snapshotRecordWorkflow(context.recordFolderPath);
+      turnStartRecordWorkflow ??= recordWorkflowBefore;
       operatorRenderer?.requestSent(
         roleInstanceId,
         adapter.displayName,
@@ -399,21 +552,19 @@ export function createHostTurnExecutor(input: HostTurnExecutorInput): () => Prom
         return { text: result.text, contextUsage: result.contextUsage, finishReason: result.finishReason };
       }
 
-      const workflowErrors = workflowPaths.flatMap((filePath, index) => {
-        if (hashFile(filePath) === hashesBefore[index] || !fs.existsSync(filePath)) return [];
-        const errors = validateWorkflowFileContent(fs.readFileSync(filePath, 'utf8'), filePath, context.flowRef);
-        return errors.length > 0 ? [{ filePath, errors }] : [];
-      });
-      if (workflowErrors.length > 0) {
+      const workflowRepair = checkWorkflowFilesAfterTurn(recordWorkflowBefore, turnStartRecordWorkflow, canonicalHashBefore);
+      if (workflowRepair) {
         operatorRenderer?.emit({
           kind: 'repair.requested',
           scope: context.repairScope ?? 'node',
           code: 'workflow_validation',
-          summary: 'Workflow file left invalid after the turn',
+          summary: workflowRepair.invalid
+            ? 'Workflow file left invalid after the turn'
+            : 'Workflow file changed by a node that may not change it',
           role: roleInstanceId,
           nodeId,
         });
-        await appendUserMessage(workflowErrors.map(({ filePath, errors }) => buildWorkflowRepairMessage(filePath, errors)).join('\n\n'));
+        await appendUserMessage(workflowRepair.messages.join('\n\n'));
         continue;
       }
 

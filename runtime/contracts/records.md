@@ -18,6 +18,7 @@ The runtime-managed record folder has this shape:
         record/
           record.yaml
           workflow.yaml
+          workflow-parts/
           owner-workflow-plan.md
           findings/
 ```
@@ -29,6 +30,7 @@ Do:
 - Use the exact record folder path provided by the runtime.
 - Create handoff, proposal, decision, review, completion, closure, and findings artifacts inside that folder.
 - Reference record artifacts by their real path when emitting handoff signals.
+- Write your workflow part, when your node adds nodes below itself, at `workflow-parts/<your-node-id>.yaml`.
 
 Do not:
 
@@ -55,12 +57,12 @@ Do not create, edit, or repair `record.yaml` by hand.
 
 ---
 
-## Handle workflow.yaml Carefully
+## Handle Workflow Files Carefully
 
-`workflow.yaml` is the active flow's machine-readable topology snapshot. It lives directly inside `record/`.
+`workflow.yaml` is the active flow's lead-level topology. Files in `workflow-parts/` add the parts below individual nodes. Together they make the flow's workflow. Both live inside `record/`.
 
 For schema and runtime interpretation, follow `a-society/runtime/contracts/workflow.md`. Use this file only for record placement and writable scope.
 
-The workflow-authority role may update `workflow.yaml` when the active path changes. Standard implementer roles do not edit it unless their node explicitly grants workflow-authority responsibility.
+Owner nodes may update `workflow.yaml` when the flow's lead level changes. Any other node may write only its own part, and only to add the part of the flow below its node.
 
-When you create or repair `workflow.yaml`, also follow `a-society/runtime/contracts/workflow.md`.
+When you create or repair `workflow.yaml` or a part, also follow `a-society/runtime/contracts/workflow.md`.

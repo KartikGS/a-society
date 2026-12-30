@@ -1,5 +1,9 @@
 # Owner Forward Pass Closure
 
+## Close From Reports
+
+Each lead's report accounts for the touched surfaces in its domain — updated, unchanged, or deferred to a named owner — with what was checked and the result. Close from those reports: do not re-run checks or re-read work product to confirm them. When a report leaves a surface or a result unaccounted for, ask the lead before closing.
+
 ## Forward Pass Closure Discipline
 
 When a closing flow surfaces new Next Priorities items, add or merge those log entries in `$A_SOCIETY_LOG` before filing the forward pass closure artifact. The closure artifact should reflect the already-updated project state; it is not the step that leaves log maintenance for later.
@@ -8,11 +12,9 @@ When a closing flow surfaces new Next Priorities items, add or merge those log e
 
 **Accepted residual exceptions must be labeled at closure.** When a flow intentionally leaves a known document or section non-conformant to a newly adopted or clarified standard by approved deferral, state that status explicitly in the closure artifact as an accepted residual exception. Name the affected document/section and what remains deferred. Do not rely only on the corresponding Next Priorities entry; a reader of the closure artifact must be able to distinguish an approved exception from an implementation miss without reopening the decision history.
 
-At forward pass closure, after the flow's changes are confirmed, the Owner sweeps Next Priorities entries whose target files or design areas overlap with the scope of the completed flow. The same four-case taxonomy applies (addressed, contradicted, restructured, partially addressed). Relevant entries are updated, narrowed, or removed before the closure artifact is filed.
+At forward pass closure, after the leads' reports confirm the flow's changes, the Owner sweeps Next Priorities entries whose target files or design areas overlap with the scope of the completed flow. The same four-case taxonomy applies (addressed, contradicted, restructured, partially addressed). Relevant entries are updated, narrowed, or removed before the closure artifact is filed.
 
 **Vocabulary changes require a standing-log sweep.** When a flow adds, renames, or retires a role family, workflow, layer, executable surface, or other project vocabulary, or changes a count or version scheme the log states, closure verification must include `$A_SOCIETY_LOG`'s own standing text, not just overlapping Next Priorities items. Run the Standing-Log Sweep in `$A_SOCIETY_OWNER_LOG_MANAGEMENT` before declaring the forward pass closed.
-
-**Executable-layer API removals require cross-consumer verification.** When an executable-development flow removes, renames, or deprecates a public function, exported type, CLI entry point, or other consumed executable-layer interface, closure verification must include a sweep of in-repo consumers across `runtime/` and any still-live legacy executable implementation paths (including `tooling/` when present) before the forward pass is declared closed. Do not treat the edited file or local test target as sufficient verification when another executable consumer may still import or invoke the retired surface.
 
 **Closure artifacts use descriptive names.** Name the closure artifact for the closed flow or closure purpose, and cite its exact repo-relative path when the flow is closed. Name it in the `forward-pass-closed` signal's optional `artifact_path` so the operator can open it from the closure approval prompt.
 

@@ -1,5 +1,9 @@
 # Owner Forward Pass Closure
 
+## Close From Reports
+
+Each lead's report accounts for the touched surfaces in its domain — updated, unchanged, or deferred to a named owner — with what was checked and the result. Close from those reports: do not re-run checks or re-read work product to confirm them. When a report leaves a surface or a result unaccounted for, ask the lead before closing.
+
 ## Residuals: Fix In-Flow or Queue
 
 Review and closure often surface residuals: a stale sentence, a mismatched label, a small gap next to the flow's own edits. Decide for each one whether to fix it now or queue it.
@@ -15,7 +19,7 @@ When a closing flow leaves work that qualifies for Next Priorities, add or merge
 
 When a flow leaves a known residual in place, either because the human deferred it or because it was queued, label that status explicitly in the closure artifact. Name what remains deferred and why, so a reader can tell an approved deferral from an implementation miss.
 
-After the flow's changes are confirmed, sweep overlapping Next Priorities entries and update, narrow, or remove them before declaring closure.
+After the leads' reports confirm the flow's changes, sweep overlapping Next Priorities entries and update, narrow, or remove them before declaring closure.
 
 When the flow changed project vocabulary, complete the standing-log verification from the Owner log-management guidance before declaring closure: the log's taxonomy and its current-state wording must match the new vocabulary.
 

@@ -62,6 +62,24 @@ describe('draft-flow', () => {
     });
   });
 
+  it('gives the draft owner-intake node the lead-level intake bullets', () => {
+    createWorkspace();
+    const flow = initializeDraftFlow(projectNamespace, 'owner');
+
+    const doc = parseWorkflowFile(path.join(flow.recordFolderPath, 'workflow.yaml')) as { workflow: { nodes: Array<{ work?: string[] }> } };
+
+    expect(doc.workflow.nodes[0].work).toEqual([
+      'This draft flow exists so the initial Owner conversation is durable from the first turn.',
+      'Use the already loaded startup authority to understand the current project state before routing work.',
+      "Discuss the request with the human from what the docs say; do not investigate other domains' work product yourself.",
+      'Identify the affected domain leads from their summaries and ownership files, and decide whether the work stays Owner-only or goes to them.',
+      'Before any downstream handoff, edit workflow.yaml to set the real flow name, summary, and lead-level path: the domain leads and how their parts join. Each lead adds the nodes for its own part.',
+      'Create the handoff artifact or artifacts in the record folder for the leads you route to.',
+      'If the work remains Owner-only or purely conversational, write a summary artifact in this record folder and close the forward pass from this node.',
+      'The runtime already created this record folder and record.yaml so the initial conversation is not lost — do not edit record.yaml directly.',
+    ]);
+  });
+
   it('seeds name and summary once from workflow.yaml', () => {
     createWorkspace();
     const flow = initializeDraftFlow(projectNamespace, 'owner');

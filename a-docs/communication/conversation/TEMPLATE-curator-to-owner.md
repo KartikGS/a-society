@@ -41,6 +41,12 @@
 
 ---
 
+## Surfaces and Checks
+
+[Each touched surface as updated, unchanged, or deferred (with owner and reason), and each check you ran with its result — for example, the placement and portability tests for a proposal. The Owner validates from this section and does not repeat these checks.]
+
+---
+
 ## Owner Confirmation Required
 
 The Owner must respond in `owner-to-curator.md` with one of:

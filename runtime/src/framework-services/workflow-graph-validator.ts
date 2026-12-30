@@ -179,6 +179,126 @@ function findDirectedCycle(workflow: WorkflowGraph): string[] | null {
   return null;
 }
 
+function validateOptionalStringArray(value: unknown, fieldPath: string, errors: string[]): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) {
+    errors.push(`${fieldPath} must be an array of non-empty strings if present`);
+    return;
+  }
+  value.forEach((item, index) => {
+    if (typeof item !== 'string' || item.trim() === '') {
+      errors.push(`${fieldPath}[${index}] must be a non-empty string`);
+    }
+  });
+}
+
+export interface WorkflowNodeFieldCheckOptions {
+  /** When set, each role's base role folder must exist here with the required role files. */
+  rolesDir?: string;
+  /** When set, ids already in the set are reported as not unique; valid new ids are added to it. */
+  seenNodeIds?: Set<string>;
+}
+
+/**
+ * Field checks for one workflow node, shared by workflow.yaml and workflow parts.
+ * `fieldPath` prefixes every message (e.g. `workflow.nodes[2]`).
+ */
+export function validateWorkflowNodeFields(
+  node: unknown,
+  fieldPath: string,
+  options: WorkflowNodeFieldCheckOptions = {}
+): string[] {
+  const errors: string[] = [];
+  if (!node || typeof node !== 'object') {
+    errors.push(`${fieldPath} must be an object`);
+    return errors;
+  }
+  const n = node as Record<string, unknown>;
+
+  const invalidKeys = Object.keys(n).filter((k) => !WORKFLOW_NODE_KEY_SET.has(k));
+  if (invalidKeys.length > 0) {
+    errors.push(`${fieldPath} contains invalid keys: ${invalidKeys.join(', ')}`);
+  }
+
+  // id
+  if (typeof n.id !== 'string' || n.id.trim() === '') {
+    errors.push(`${fieldPath}.id must be a non-empty string`);
+  } else if (options.seenNodeIds?.has(n.id)) {
+    errors.push(`${fieldPath}.id "${n.id}" is not unique`);
+  } else {
+    options.seenNodeIds?.add(n.id);
+  }
+
+  // role
+  if (typeof n.role !== 'string' || n.role.trim() === '') {
+    errors.push(`${fieldPath}.role must be a non-empty string`);
+  } else if (n.role !== n.role.trim()) {
+    errors.push(`${fieldPath}.role must not include leading or trailing whitespace`);
+  } else {
+    let baseRoleId: string | null = null;
+    try {
+      baseRoleId = parseRoleIdentity(n.role).baseRoleId;
+    } catch (error) {
+      errors.push(`${fieldPath}.role ${String((error as Error).message)}`);
+    }
+
+    if (baseRoleId && options.rolesDir) {
+      const rolePath = path.join(options.rolesDir, baseRoleId);
+      if (!fs.existsSync(rolePath) || !fs.statSync(rolePath).isDirectory()) {
+        errors.push(`${fieldPath}.role "${n.role}" (base role: "${baseRoleId}") has no matching role folder at ${rolePath}`);
+      } else {
+        for (const required of REQUIRED_ROLE_FILES) {
+          if (!fs.existsSync(path.join(rolePath, required))) {
+            errors.push(`${fieldPath}.role "${n.role}" role folder is missing required file: ${required}`);
+          }
+        }
+      }
+    }
+  }
+
+  for (const key of WORKFLOW_NODE_BOOLEAN_KEYS) {
+    if (key in n && typeof n[key] !== 'boolean') {
+      errors.push(`${fieldPath}.${key} must be a boolean if present`);
+    }
+  }
+  for (const key of WORKFLOW_NODE_STRING_ARRAY_KEYS) {
+    validateOptionalStringArray(n[key], `${fieldPath}.${key}`, errors);
+  }
+  return errors;
+}
+
+/**
+ * Field checks for one workflow edge, shared by workflow.yaml and workflow parts.
+ * When `nodeIds` is given, `from` and `to` must name one of them.
+ */
+export function validateWorkflowEdgeFields(
+  edge: unknown,
+  fieldPath: string,
+  nodeIds?: ReadonlySet<string>
+): string[] {
+  const errors: string[] = [];
+  if (!edge || typeof edge !== 'object') {
+    errors.push(`${fieldPath} must be an object`);
+    return errors;
+  }
+  const e = edge as Record<string, unknown>;
+
+  const invalidKeys = Object.keys(e).filter((k) => !WORKFLOW_EDGE_KEY_SET.has(k));
+  if (invalidKeys.length > 0) {
+    errors.push(`${fieldPath} contains invalid keys: ${invalidKeys.join(', ')}`);
+  }
+
+  for (const end of ['from', 'to'] as const) {
+    const value = e[end];
+    if (typeof value !== 'string' || value.trim() === '') {
+      errors.push(`${fieldPath}.${end} must be a non-empty string`);
+    } else if (nodeIds && !nodeIds.has(value)) {
+      errors.push(`${fieldPath}.${end} "${value}" does not match any node id`);
+    }
+  }
+  return errors;
+}
+
 /**
  * Validates a parsed workflow graph object against the approved schema.
  *
@@ -186,18 +306,6 @@ function findDirectedCycle(workflow: WorkflowGraph): string[] | null {
  */
 export function validateGraph(doc: unknown, rolesDir?: string, flowState: WorkflowStateValidationInput | null = null): string[] {
   const errors: string[] = [];
-  const validateOptionalStringArray = (value: unknown, fieldPath: string) => {
-    if (value === undefined) return;
-    if (!Array.isArray(value)) {
-      errors.push(`${fieldPath} must be an array of non-empty strings if present`);
-      return;
-    }
-    value.forEach((item, index) => {
-      if (typeof item !== 'string' || item.trim() === '') {
-        errors.push(`${fieldPath}[${index}] must be a non-empty string`);
-      }
-    });
-  };
 
   if (!doc || typeof doc !== 'object') {
     errors.push('Document is not an object');
@@ -245,60 +353,8 @@ export function validateGraph(doc: unknown, rolesDir?: string, flowState: Workfl
   } else {
     const nodeIds = new Set<string>();
 
-    wf.nodes.forEach((node: any, i: number) => {
-      if (!node || typeof node !== 'object') {
-        errors.push(`workflow.nodes[${i}] must be an object`);
-        return;
-      }
-      
-      const keys = Object.keys(node);
-      const invalidKeys = keys.filter((k) => !WORKFLOW_NODE_KEY_SET.has(k));
-      if (invalidKeys.length > 0) {
-        errors.push(`workflow.nodes[${i}] contains invalid keys: ${invalidKeys.join(', ')}`);
-      }
-
-      // id
-      if (typeof node.id !== 'string' || node.id.trim() === '') {
-        errors.push(`workflow.nodes[${i}].id must be a non-empty string`);
-      } else if (nodeIds.has(node.id)) {
-        errors.push(`workflow.nodes[${i}].id "${node.id}" is not unique`);
-      } else {
-        nodeIds.add(node.id);
-      }
-      // role
-      if (typeof node.role !== 'string' || node.role.trim() === '') {
-        errors.push(`workflow.nodes[${i}].role must be a non-empty string`);
-      } else if (node.role !== node.role.trim()) {
-        errors.push(`workflow.nodes[${i}].role must not include leading or trailing whitespace`);
-      } else {
-        let baseRoleId: string | null = null;
-        try {
-          baseRoleId = parseRoleIdentity(node.role).baseRoleId;
-        } catch (error) {
-          errors.push(`workflow.nodes[${i}].role ${String((error as Error).message)}`);
-        }
-
-        if (baseRoleId && rolesDir) {
-          const rolePath = path.join(rolesDir, baseRoleId);
-          if (!fs.existsSync(rolePath) || !fs.statSync(rolePath).isDirectory()) {
-            errors.push(`workflow.nodes[${i}].role "${node.role}" (base role: "${baseRoleId}") has no matching role folder at ${rolePath}`);
-          } else {
-            for (const required of REQUIRED_ROLE_FILES) {
-              if (!fs.existsSync(path.join(rolePath, required))) {
-                errors.push(`workflow.nodes[${i}].role "${node.role}" role folder is missing required file: ${required}`);
-              }
-            }
-          }
-        }
-      }
-      for (const key of WORKFLOW_NODE_BOOLEAN_KEYS) {
-        if (key in node && typeof node[key] !== 'boolean') {
-          errors.push(`workflow.nodes[${i}].${key} must be a boolean if present`);
-        }
-      }
-      for (const key of WORKFLOW_NODE_STRING_ARRAY_KEYS) {
-        validateOptionalStringArray(node[key], `workflow.nodes[${i}].${key}`);
-      }
+    wf.nodes.forEach((node: unknown, i: number) => {
+      errors.push(...validateWorkflowNodeFields(node, `workflow.nodes[${i}]`, { rolesDir, seenNodeIds: nodeIds }));
     });
 
     if (typeof wf.nodes[0]?.id === 'string' && wf.nodes[0].id !== REQUIRED_START_NODE_ID) {
@@ -309,28 +365,8 @@ export function validateGraph(doc: unknown, rolesDir?: string, flowState: Workfl
     if (!Array.isArray(wf.edges)) {
       errors.push('workflow.edges must be an array');
     } else {
-      wf.edges.forEach((edge: any, i: number) => {
-        if (!edge || typeof edge !== 'object') {
-          errors.push(`workflow.edges[${i}] must be an object`);
-          return;
-        }
-
-        const keys = Object.keys(edge);
-        const invalidKeys = keys.filter((k) => !WORKFLOW_EDGE_KEY_SET.has(k));
-        if (invalidKeys.length > 0) {
-          errors.push(`workflow.edges[${i}] contains invalid keys: ${invalidKeys.join(', ')}`);
-        }
-
-        if (typeof edge.from !== 'string' || edge.from.trim() === '') {
-          errors.push(`workflow.edges[${i}].from must be a non-empty string`);
-        } else if (!nodeIds.has(edge.from)) {
-          errors.push(`workflow.edges[${i}].from "${edge.from}" does not match any node id`);
-        }
-        if (typeof edge.to !== 'string' || edge.to.trim() === '') {
-          errors.push(`workflow.edges[${i}].to must be a non-empty string`);
-        } else if (!nodeIds.has(edge.to)) {
-          errors.push(`workflow.edges[${i}].to "${edge.to}" does not match any node id`);
-        }
+      wf.edges.forEach((edge: unknown, i: number) => {
+        errors.push(...validateWorkflowEdgeFields(edge, `workflow.edges[${i}]`, nodeIds));
       });
     }
   }
@@ -386,6 +422,25 @@ export function validateGraph(doc: unknown, rolesDir?: string, flowState: Workfl
   return errors;
 }
 
+/** Folder name for workflow parts; re-exported by workflow-parts.ts as the single literal. */
+export const WORKFLOW_PARTS_DIRNAME = 'workflow-parts';
+
+const WORKFLOW_PART_REPAIR_GUIDANCE =
+  `\n\nA workflow part lives at ${WORKFLOW_PARTS_DIRNAME}/<node-id>.yaml and adds the part of the flow ` +
+  `below node <node-id>. Required structure:\n` +
+  `part:\n` +
+  `  nodes:\n` +
+  `    - id: <string>\n` +
+  `      role: <role-instance-id>\n` +
+  `      required_readings: [<$VAR>]   # optional\n` +
+  `      work: [<string>]              # optional\n` +
+  `      human-colab: <boolean>        # optional\n` +
+  `      await-all-inputs: <boolean>   # optional\n` +
+  `  edges:\n` +
+  `    - from: <node-id>\n` +
+  `      to: <node-id>\n` +
+  `Fix the named part file, not workflow.yaml, and restate your handoff.`;
+
 export interface WorkflowRepairGuidance {
   operatorSummary: string;
   modelRepairMessage: string;
@@ -421,7 +476,8 @@ export function buildWorkflowRepairGuidance(errors: string[]): WorkflowRepairGui
     `  edges:\n` +
     `    - from: <node-id>\n` +
     `      to: <node-id>\n` +
-    `Please fix workflow.yaml with this schema and restate your handoff.`;
+    `Please fix workflow.yaml with this schema and restate your handoff.` +
+    (errors.some((e) => e.includes(`${WORKFLOW_PARTS_DIRNAME}/`)) ? WORKFLOW_PART_REPAIR_GUIDANCE : '');
   return { operatorSummary, modelRepairMessage };
 }
 

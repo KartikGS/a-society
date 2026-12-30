@@ -11,7 +11,7 @@ complexity:
   reversibility: null
   scope_size: null
 tier: null        # Allowed: 1 | 2 | 3
-path: []          # Ordered list of role names; must be non-empty
+path: []          # Lead-level path: ordered role names (the Owner and domain leads); must be non-empty
 known_unknowns: [] # List of strings; empty list [] is valid if none
 ---
 
@@ -35,7 +35,7 @@ known_unknowns: [] # List of strings; empty list [] is valid if none
 | **2. Shared artifact impact** | [Which shared artifacts are affected and how] | [low \| moderate \| elevated \| high] |
 | **3. Step dependency** | [Whether later steps depend on decisions made in earlier steps] | [low \| moderate \| elevated \| high] |
 | **4. Reversibility** | [Whether the change can be easily undone — high = poorly reversible] | [low \| moderate \| elevated \| high] |
-| **5. Scope size** | [Number of files, roles, and systems affected] | [low \| moderate \| elevated \| high] |
+| **5. Scope size** | [Number of domains, roles, and systems affected] | [low \| moderate \| elevated \| high] |
 
 **Verdict:** [Tier 1 / Tier 2 / Tier 3] — [One-sentence rationale.]
 
@@ -43,26 +43,26 @@ known_unknowns: [] # List of strings; empty list [] is valid if none
 
 ## Routing Decision
 
-[Which tier and why. Reference the elevated axes that drove the decision. If a project invariant or touched-surface ownership rule overrides the complexity-derived tier, name it explicitly.]
+[Which tier and why. Reference the elevated axes that drove the decision. If a project invariant or domain ownership rule overrides the complexity-derived tier, name it explicitly.]
 
 ---
 
-## Touched Surfaces and Truth Owners
+## Domains and Leads
 
-[List the permanent surfaces in scope and which role owns their truth. This is the routing foundation for the flow.]
+[List the domains the work affects, the lead who owns each (from the leads' domain summaries), and what each lead must deliver. Do not list files, nodes, or artifacts inside a domain; each lead identifies those.]
 
-- [Path or surface] — [truth owner]
+- [Domain] — [domain lead] — [what the lead delivers]
 
 ---
 
 ## Path Definition
 
-[List only the roles and gate nodes activated by the touched surfaces. Start from the smallest legal path and add design, review, registration, or parallel tracks only where they add unique value.]
+[List the domain leads and Owner gates, in order or in parallel. Start from the smallest legal path. Each lead adds the nodes under it when it is engaged.]
 
-1. [Role] — [action]
+1. [Owner or domain lead] — [what it does]
 
 ---
 
 ## Known Unknowns
 
-[Downstream decisions better deferred to the engaged role once they have context. Write "None" explicitly — this confirms deliberate assessment, not omission.]
+[Downstream decisions better deferred to the engaged role once it has context, including how each lead will shape its part of the flow. Write "None" explicitly — this confirms deliberate assessment, not omission.]

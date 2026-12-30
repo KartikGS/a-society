@@ -84,7 +84,8 @@ Server-contract and domain types shared with the UI are defined in `runtime/shar
 | Framework Services Developer | Deterministic executable framework services and their internal implementation details |
 | Orchestration Developer | Session lifecycle, context injection, handoff routing, provider integration (including host-agent adapters), the operator-facing server surface (HTTP/WebSocket protocol and operator backend), project-level settings (per-project role/permission/improvement defaults), observability, and `$A_SOCIETY_RUNTIME_INVOCATION` |
 | UI Developer | Operator-facing browser UI implementation under `runtime/ui/` (consumes the server/WebSocket contract; does not modify `runtime/src/`) |
-| Curator | Standing executable docs, coupling references, indexes, and verification of operator-facing references |
+| Technical Architect | Executable design and the standing executable docs in `a-docs/executable/`. It also decides how executable work is split among the developers, shapes the executable part of each flow, and runs the integration review, including operator-reference parity |
+| Curator | Indexes and the registration of executable references |
 
 ---
 
@@ -95,8 +96,9 @@ Server-contract and domain types shared with the UI are defined in `runtime/shar
 | Capability | Responsibility |
 |---|---|
 | Scaffolding | Create a project's `a-docs/` structure from `$A_SOCIETY_RUNTIME_ADOCS_MANIFEST` |
-| Workflow graph validation | Validate workflow graph structure and schema constraints |
-| Backward-pass planning | Compute backward-pass traversal order and findings-location data from `workflow.yaml` |
+| Workflow composition | Combine a flow's record `workflow.yaml` (the lead level) with its workflow parts (`workflow-parts/<node-id>.yaml`), applying each part below its owner node |
+| Workflow graph validation | Validate workflow graph structure and schema constraints, the workflow-part rules, and which node may change which record workflow file: only Owner nodes change `workflow.yaml`, and a node writes only its own part |
+| Backward-pass planning | Compute backward-pass traversal order and findings-location data from the flow's combined workflow |
 | Path validation | Check that indexed paths resolve to existing files |
 | Version comparison | Compare a project's recorded A-Society version with the framework's current version. An update is offered only when the project is behind by a release line: the minor version while the major version is 0, the major version from 1.0 on |
 
@@ -142,7 +144,7 @@ The browser backend lives under `runtime/src/server/`.
 
 - `$A_SOCIETY_RUNTIME_INVOCATION` is the sole default operator-facing executable reference.
 - It is authored and updated by the Orchestration Developer as an implementation deliverable.
-- It is registered and verified by the Curator.
+- It is registered by the Curator. When a flow changes it, the Technical Architect's integration review checks it against the implementation.
 - No separate tooling invocation reference survives by default.
 - The Framework Services Developer does not own a standing operator-facing reference unless a future Owner-approved design explicitly creates one.
 
@@ -153,8 +155,9 @@ The browser backend lives under `runtime/src/server/`.
 The executable layer depends on stable contracts in both `general/` and `a-docs/`. Standing dependencies include:
 
 - the index table format used by path validation
-- the runtime workflow YAML contract used by workflow graph validation, node-entry injection, active-flow routing, and backward-pass planning
+- the runtime workflow YAML contract, including workflow parts, used by workflow composition, workflow graph validation, node-entry injection, active-flow routing, and backward-pass planning
 - the per-role `required-readings.yaml` schema used by runtime context injection
+- the per-role `ownership.yaml` `surfaces[].path` field used by the runtime health checks' ownership coverage
 - the `a-docs/roles/<role-id>/` folder convention (a role is a directory containing `main.md`) used by project-settings role discovery
 - the `a_society_version` frontmatter key in `CHANGELOG.md` and in each project's `a-docs/a-society-version.md`, used by version comparison and initialization version stamping
 
@@ -185,9 +188,9 @@ The host agent gateway also depends on an external contract: each supported host
 - Framework Services Developer owns deterministic executable framework services.
 - Orchestration Developer owns orchestration behavior, the operator-facing server surface, and `$A_SOCIETY_RUNTIME_INVOCATION`; `runtime/ui/` is owned by the UI Developer.
 - UI Developer owns the operator-facing browser UI implementation under `runtime/ui/`.
-- Curator owns standing executable docs, indexes, and operator-surface verification.
-- Technical Architect owns executable design proposals and boundary decisions.
-- Owner holds executable approval gates and forward-pass closure.
+- Curator owns indexes and the registration of executable references.
+- Technical Architect owns executable design, boundary decisions, and the standing executable docs in `a-docs/executable/`. It also owns the split of executable work among the developers, the executable part of each flow, and the integration review, including operator-reference parity.
+- Owner sets executable requirements and closes the forward pass. It validates executable outcomes from the Technical Architect's report and does not repeat its checks.
 
 ---
 

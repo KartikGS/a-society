@@ -87,7 +87,7 @@ Agent mode runs each role turn on a coding agent installed on the operator's mac
 - The runtime still owns the workflow, handoffs and their validation, records, closure, the backward pass, and feedback.
 - Each role instance keeps one agent conversation, resumed by id on every turn. Only messages the agent has not yet received are sent (node entry, human reply, repair, continuation); the role's context bundle is passed as a file (`roles/<roleKey>/host-system-prompt.md`) on every turn. If the agent no longer has the conversation (for example after its own session cleanup), the runtime starts a new one seeded with its transcript record, up to 60 KiB.
 - The agent works in the project folder and may write there and in the record folder; it may read anywhere in the workspace. The workspace's feedback folder (`.a-society/feedback/`) is writable only for the feedback step.
-- A turn that leaves `workflow.yaml` invalid gets a repair message before its handoff is applied.
+- A turn that leaves `workflow.yaml` or a workflow part (`workflow-parts/<node-id>.yaml`) invalid, or that changes a workflow file its node may not change, gets a repair message before its handoff is applied.
 - The composer footer shows the agent's plan usage (5-hour and 7-day windows) in place of the context ring.
 
 ### Role Configuration
@@ -188,8 +188,8 @@ The chat view remains active only until the first workflow node starts.
 
 The UI switches to graph mode on the first `role.active` operator event. `role.active` is emitted when a node is claimed and entered, not when a handoff merely makes that node ready.
 
-- The workflow graph becomes the primary surface
-- Ready, running, awaiting-human, completed, and backward/corrective nodes are color-coded
+- The workflow graph becomes the primary surface. It shows the record's `workflow.yaml` combined with the parts leads add in `workflow-parts/`, so the graph grows when a lead adds its part.
+- Active (running), awaiting-human, backward, and completed nodes are color-coded; every other node, including one that is ready but not yet claimed, shows as pending
 - The live operator feed remains available beside the graph
 - Human replies are routed to the role/node chat that requested input
 
@@ -251,7 +251,7 @@ The chat footer exposes three per-flow tool permission modes:
 - `Partial Access` — stored flow grants are honored: all edits if previously granted, and exact bash commands previously granted for this flow
 - `Full Access` — permission-required tools run without prompting
 
-File writes (`edit_file`, `write_file`) prompt with the target path and offer `Allow`, `Allow all edits for this flow` (`Allow all edits for this project` when project-level settings are enabled), or `Deny`. When the change can be shown, the prompt also has a **View change** link, which opens the document panel in place of the graph with a line diff of the file's current content against the new content. Viewing is optional; `Allow` and `Deny` behave the same either way. In API mode the runtime applies exactly the previewed change: if the file changed after the prompt was prepared, the write is not applied and the role is told to read the file again and retry. In agent mode the preview is the agent's denied `Write`/`Edit` rebuilt against the file on disk (several denials for one file are applied in order); allowing still grants the file for the rest of the turn, and the agent redoes the write itself. `MultiEdit`, `NotebookEdit`, binary files, and files or changes over 512 KiB show the path only. Previews are held in memory only while the prompt is pending.
+File writes (`edit_file`, `write_file`) prompt with the target path and offer `Allow`, `Allow all edits for this flow` (`Allow all edits for this project` when project-level settings are enabled), or `Deny`. When the change can be shown, the prompt also has a **View change** link, which opens the document panel in place of the graph with a line diff of the file's current content against the new content. Viewing is optional; `Allow` and `Deny` behave the same either way. In API mode the runtime applies exactly the previewed change: if the file changed after the prompt was prepared, the write is not applied and the role is told to read the file again and retry. Writes to `workflow.yaml` or a workflow part are checked first. A write that would leave the workflow invalid, or that the node may not make, is rejected with the reason, and nothing is written. In agent mode the preview is the agent's denied `Write`/`Edit` rebuilt against the file on disk (several denials for one file are applied in order); allowing still grants the file for the rest of the turn, and the agent redoes the write itself. `MultiEdit`, `NotebookEdit`, binary files, and files or changes over 512 KiB show the path only. Previews are held in memory only while the prompt is pending.
 
 Bash commands prompt with the exact command and offer `Allow this command`, `Allow this command for this flow` (`Allow this command for this project` when project-level settings are enabled), or `Deny`. Simple safe read-only commands such as `ls` do not prompt.
 
@@ -325,18 +325,11 @@ Agent-mode flows are not compacted by the runtime; the coding agent compacts its
 
 ---
 
-## Session Transcript Access
+## Role Conversations
 
-In graph mode, clicking a running, awaiting-human, or completed node fetches that node's persisted role-scoped transcript and displays it in the UI when a session file exists.
+The chat pane has a tab for each role instance in the flow's workflow (`workflow.yaml` combined with its workflow parts) and for any other role that has a feed. The Owner's tab is selected by default. A dot marks a role whose node is running or awaiting the operator, or, during the backward pass, a role whose improvement step is running.
 
-Transcript resolution path:
-
-1. Load the current `FlowRun`
-2. Map node ID to role from the active workflow file
-3. Resolve the logical session ID as `flowId__role-instance-name`
-4. Load the persisted role session from runtime state
-
-If no session exists for the selected node, the UI reports that the transcript is unavailable.
+Selecting a tab shows that role's feed: its messages, tool activity, and runtime notices. A role with no feed items yet shows the runtime's own feed. Feeds are persisted per role in `roles/<roleKey>/feed.json` and replayed after a reconnect or a server restart. Clicking a node in the graph does not open a conversation.
 
 ---
 

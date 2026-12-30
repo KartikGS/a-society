@@ -4,7 +4,7 @@
 
 > **Authorization scope:** A briefing establishes scope and direction alignment. It authorizes implementation only when the workflow plan or the brief itself explicitly marks the item as Curator direct authority. Otherwise it authorizes proposal drafting only, and the Curator must wait for an explicit Owner decision artifact before implementing.
 
-> **Handoff language:** State gate conditions ("return to Owner when X is complete"), not next-role-session instructions ("switch to Session A and point it at Y"). The Owner provides session routing at the point of decision, not in the brief. A brief that routes sessions directly enables the Curator to bypass the Owner-as-waypoint.
+> **Handoff language:** State gate conditions ("done when X is complete"), not next-role-session instructions ("switch to Session A and point it at Y"). Routing comes from the active workflow, not from the brief.
 
 ---
 
@@ -12,40 +12,43 @@
 **Status:** BRIEFED
 **Date:** [YYYY-MM-DD]
 
-> **Pre-send check (Variables):** Verify that every `$VAR` referenced in the proposed content below is already registered in the relevant index. Unregistered variables must not be used.
+---
 
-> **Count verify:** If the Subject line states a number of changes, confirm it matches the count of numbered items in the Agreed Change section before sending.
+## Requirements
+
+> **Item authority marking:** Mark each requirement `[Requires Owner approval]` or `[Curator authority — implement directly]`. A requirement without a marking is assumed to require Owner approval.
+
+[What must be true when the Curator's part is done, and why — what the Owner and the human aligned on. State requirements, not implementation: no file lists, edit modes, or replacement text for Curator-owned surfaces. The Curator finds the files in its own domain.]
 
 ---
 
-## Agreed Change
+## Constraints and Preferences
 
-**Files Changed:**
-| Target | Action |
-|---|---|
-| `$[VAR]` | [additive / replace / insert / modify] |
+**Constraints:** [What must stay true — human decisions, invariants, ownership boundaries, acceptance criteria.]
+**Preferences:** [Optional. Considerations the Curator weighs and decides.]
 
-> **Item authority marking:** Each item in this section must be marked with its authority level — either `[Requires Owner approval]` or `[Curator authority — implement directly]`. This marking makes the required gate explicit for every item in the brief without requiring the Curator to infer it. An item without a marking is assumed to require Owner approval.
-> **Edit-mode marking:** Where applicable, tag the requested change with its expected edit mode (e.g., `[additive]`, `[replace target X]`, `[insert before X]`) to streamline implementation.
+---
 
-[What the Owner and human aligned on. Describe the change clearly enough that the Curator can draft a proposal without needing to re-derive the rationale from scratch. Include: what is changing, what problem it solves, and why it is worth doing.]
+## Quality Bar
+
+[What the Curator's report must state so the Owner can validate from it.]
 
 ---
 
 ## Scope
 
-**In scope:** [What the Curator's proposal should cover.]
-**Out of scope:** [What the Curator should not address in this proposal — either because it is a separate work item, or because it was explicitly excluded during the Owner/Human conversation.]
+**In scope:** [What the Curator's work should cover.]
+**Out of scope:** [What the Curator should not address — either because it is a separate work item, or because it was explicitly excluded during the Owner/Human conversation.]
 
 ---
 
-> **Responsibility transfer note:** If this brief moves a responsibility from one role to another, list here any instruction that currently names the prior owner as responsible. This converts a post-proposal staleness discovery into an in-scope item from the start.
+> **Responsibility transfer note:** If this brief moves a responsibility from one role to another, say so here. Each lead finds the instructions in its own domain that still name the prior owner.
 
 ---
 
-## Likely Target
+## Starting Points
 
-[Where the change likely belongs — file path(s) or folder(s). Use `$VARIABLE_NAME` references. This is a starting point for the Curator, not a binding constraint — the Curator should verify placement against `$A_SOCIETY_STRUCTURE` during proposal formulation.]
+[Optional. Places the Owner found in the docs that show where the problem is. Use `$VARIABLE_NAME` references. These are starting points, not a complete list — the Curator finds the rest in its own domain and verifies placement against `$A_SOCIETY_STRUCTURE`.]
 
 ---
 

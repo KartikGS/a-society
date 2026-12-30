@@ -48,7 +48,7 @@ Sub-folders are created when a topic has two or more closely related documents t
 4. Add `technical-context.md` as a quick-reference cheat sheet once key technical configurations are known.
 5. Create sub-folders (`testing/`, `frontend/`) when their constituent files both exist and are in active use. Do not create sub-folders for a single file.
 6. Register all files in the project's index (`indexes/main.md`) with descriptive `$VARIABLE_NAME` entries.
-7. Update the project's `agents.md` Universal Standards section to reference the new files.
+7. Add the files to the required readings of the roles that need them at startup, or surface them at the workflow nodes that need them.
 
 ---
 
@@ -61,26 +61,26 @@ Sub-folders are created when a topic has two or more closely related documents t
 
 ---
 
+## Test Runs
+
+A test-suite run is a check, so the work-delegation invariant applies to it. When nothing fails, the suite runs at most twice per piece of work: once by the implementer before reporting, and once by the reviewer. The reviewer need not run it again when an implementer's reported run already covers the code it reviews. Roles above the reviewer accept the reported results and do not re-run the suite. After a failure, re-run as often as the fix needs. Record this rule in the project's testing standards.
+
+Every test-run report states:
+
+- the command or procedure used
+- the result — for example, passed and failed counts; on failure, the failing output
+- failure paths exercised, and paths not tested and why
+
+"Tests passed" without the command and result is not a report. A failing result is never reported as passing.
+
+---
+
 ## Completion Report Requirements
 
-A completion report is a per-flow artifact filed by a Developer at the end of implementation. It must include two distinct checks — both are required; neither substitutes for the other:
+A completion report is a per-flow artifact filed by a Developer at the end of implementation. It includes the Developer's test-run report (see Test Runs) and two distinct checks — both are required; neither substitutes for the other:
 
 1. **Deviation check:** Were any aspects of the approved design spec not followed? If yes, name them and provide the implementation rationale.
 
 2. **Completeness check:** Are all behaviors specified in the approved design actually implemented — not stubbed, not deferred, not omitted? If any specified behavior was not implemented, name it explicitly. A suggested framing: "Are there any behaviors specified in the approved design that were not implemented, stubbed, or deferred? If yes, list them."
 
 These two checks are not equivalent. A stub can conform to a spec (no deviation) without implementing any of its specified behavior. A completion report that addresses only deviations structurally permits stub implementations to be filed as "complete." Both checks are required.
-
----
-
-## Integration Test Record Format
-
-Integration gate validation must include reproducible evidence. Reproducible evidence is: command output, state file excerpts, error traces, log samples, or equivalent artifacts that another agent or human could independently use to verify the result.
-
-Narrative assertion alone — for example, "the integration test passed" without supporting output — is insufficient regardless of how confident the filing agent is. The evidence requirement is not about distrust; it is about structural verifiability. Evidence surfaces failures that were missed when the test environment did not exercise all paths.
-
-What to include per integration gate validation:
-- The command or procedure used
-- The actual output (not a summary of it)
-- Any failure paths that were exercised and their outcomes
-- Any paths that could not be tested and why

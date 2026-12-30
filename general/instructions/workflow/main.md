@@ -31,22 +31,23 @@ A workflow definition converts implicit process knowledge into explicit, referen
 
 ## Surface-Driven Workflow Design
 
-Design workflows from **touched permanent surfaces**, not from inherited phase loops.
+Design workflows from the surfaces the work touches, not from inherited phase loops. Each level answers that question for its own scope:
 
-The first workflow question is:
+- the Owner asks: "Which domains will this flow change, and which leads own them?"
+- each domain lead asks: "Which surfaces in my domain will this change, and which roles under me own them?"
 
-> "Which permanent surfaces will this flow change, and which roles own their truth?"
+The Owner does not predict the files, nodes, or artifacts inside a domain.
 
 Start from the smallest legal path:
 
-`Owner intake -> touched-surface work -> Owner closure`
+`Owner intake -> domain-lead work -> Owner closure`
 
 Then add nodes only when they contribute unique value that this minimal path cannot provide safely:
 
 - **Design or advisory node** — when standing design does not already govern the work, when boundaries or contracts are changing, or when multiple implementers need a shared design before execution
 - **Independent approval or review node** — when the work changes shared promises, shared-library surfaces, another role's owned truth surfaces, or any other high-impact area where the same role should not both authorize and verify its own change
 - **Registration or stewardship node** — when a separate role owns indexes, guides, or similar stewardship surfaces that must be updated in-band with the work
-- **Parallel tracks and joins** — when multiple touched-surface tracks are independent enough to run concurrently and later converge
+- **Parallel tracks and joins** — when multiple tracks are independent enough to run concurrently and later converge
 
 A workflow node that adds no unique decision value, execution value, or closure value should not exist.
 
@@ -92,13 +93,13 @@ The simplest workflow — a linear sequence of nodes, running once at a time —
 
 The **Owner** is both the universal entry point and the terminal node for every workflow.
 
-**Entry:** a flow begins at the Owner entry node. The runtime loads the active flow context for the Owner, and the user's request arrives as chat input to the Owner session. The Owner identifies touched surfaces, refines the active path as needed, and routes work to the correct next node.
+**Entry:** a flow begins at the Owner entry node. The runtime loads the active flow context for the Owner, and the user's request arrives as chat input to the Owner session. The Owner talks the request through with the human from what the docs say, identifies the affected domain leads, sets the lead-level path, and routes work to those leads. Each lead shapes its own part of the path.
 
 **Terminal:** every workflow surfaces back to the Owner on completion. The closing role in a workflow does not silently close — it hands the result to the Owner. The Owner acknowledges completion, logs it, and determines whether any follow-up is needed. This closed loop ensures the Owner is always aware of what has been finished.
 
 This means:
-- **Only the Owner reads the full workflow map.** Other agents receive well-formed input artifacts at their nodes — they see their node contract (input, work, output), not the entire graph.
-- **The Owner routes work inside the active flow.** The Owner turns the user's request into the trigger input, scopes the active path, and identifies the next node or role to act.
+- **The Owner reads the full workflow map; each lead reads its own part.** A domain lead reads the nodes in its domain when it shapes its part of the flow. Other agents receive well-formed input artifacts at their nodes — they see their node contract (input, work, output), not the entire graph.
+- **The Owner routes work to domain leads.** The Owner turns the user's request into the trigger input, sets the lead-level path, and hands work to the leads; each lead routes work inside its own part.
 - **Freeform work is valid.** The Owner can engage in discussion, direction-setting, or exploratory thinking without entering any workflow. Not every interaction needs a workflow.
 
 ### Routing means routing, not doing

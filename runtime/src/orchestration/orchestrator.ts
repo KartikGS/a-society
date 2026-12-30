@@ -27,6 +27,7 @@ import type { HostTurnContext } from '../common/host-role-turn.js';
 import { buildForwardNodeEntryMessage } from '../context/session-entry.js';
 import { ImprovementOrchestrator } from '../improvement/improvement.js';
 import { buildWorkflowRepairGuidance } from '../framework-services/workflow-graph-validator.js';
+import { WorkflowCompositionError } from '../framework-services/workflow-parts.js';
 import { buildRuntimeHealthRepairGuidance, runRuntimeHealthChecks } from '../framework-services/runtime-health-checks.js';
 import { TelemetryManager } from '../observability/observability.js';
 import { parseRoleIdentity } from '../../shared/role-id.js';
@@ -999,7 +1000,14 @@ export class FlowOrchestrator {
     if (!workflowFilePath) {
       throw new Error('No workflow found in this record. Please start a new flow.');
     }
-    return new WorkflowGraph(resolveFlowWorkflow(flowRun.recordFolderPath, flowRun.workspaceRoot, flowRun.projectNamespace));
+    try {
+      return new WorkflowGraph(resolveFlowWorkflow(flowRun.recordFolderPath, flowRun.workspaceRoot, flowRun.projectNamespace));
+    } catch (error) {
+      if (error instanceof WorkflowCompositionError) {
+        throw new WorkflowError(`The flow's workflow parts do not combine: ${error.errors.join('; ')}`);
+      }
+      throw error;
+    }
   }
 
   private deriveRunnableNodeIds(flowRun: FlowRun, wf: WorkflowGraph): string[] {

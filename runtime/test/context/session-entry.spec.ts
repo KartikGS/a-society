@@ -296,6 +296,40 @@ describe('session-entry', () => {
       expect(message).not.toContain('A-Society Runtime Workflow Contract');
     });
 
+    it.each([
+      'Add your workflow part below this node before handing off.',
+      'Write workflow-parts/ta-design.yaml for the implementation track.',
+      'Follow the runtime workflow contract when you shape the flow.',
+      'Resolve $A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT before routing.',
+    ])('injects the workflow contract for the bullet "%s"', (bullet) => {
+      const workflow = new WorkflowGraph({ nodes: [{ id: 'ta-design', role: 'technical-architect', work: [bullet] }], edges: [] });
+
+      const message = buildForwardNodeEntryMessage({
+        nodeId: 'ta-design',
+        workspaceRoot: fixture.tmpDir,
+        projectNamespace: fixture.projectNamespace,
+        handoffContext: { wf: workflow, completedHandoffs: [] },
+      });
+
+      expect(message).toContain('Runtime workflow contract:');
+    });
+
+    it('omits the workflow contract for a "workflow participant" bullet', () => {
+      const workflow = new WorkflowGraph({
+        nodes: [{ id: 'ta-design', role: 'technical-architect', work: ['Brief every workflow participant on the change.'] }],
+        edges: [],
+      });
+
+      const message = buildForwardNodeEntryMessage({
+        nodeId: 'ta-design',
+        workspaceRoot: fixture.tmpDir,
+        projectNamespace: fixture.projectNamespace,
+        handoffContext: { wf: workflow, completedHandoffs: [] },
+      });
+
+      expect(message).not.toContain('Runtime workflow contract:');
+    });
+
     it('omits first-entry node directives on resume', () => {
       const workflow = new WorkflowGraph({
         nodes: [{
