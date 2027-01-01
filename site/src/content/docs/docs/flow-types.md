@@ -4,7 +4,6 @@ description: How normal, initialization, and update flows differ in the A-Societ
 sources:
   - "Flow behavior, update rule, feedback location: runtime/INVOCATION.md (authoritative; this page summarizes)"
   - "Draft intake guidance: runtime/src/projects/draft-flow.ts. Workflow-file rule: runtime/contracts/workflow.md (authoritative)"
-  - "0.4.0 migration steps: CHANGELOG.md (authoritative; this page summarizes)"
   - "UI labels: runtime/ui/src/components/ProjectSelector.tsx"
 ---
 
@@ -23,7 +22,7 @@ A flow is one unit of work with a durable record folder, workflow snapshot, role
 
 Normal flows are the default once a project is initialized. Select an initialized project, open **Records**, and click **New**.
 
-The runtime creates a record folder, seeds `record.yaml`, writes a draft `workflow.yaml`, and opens the Owner intake node. The Owner uses that first conversation to talk the work through with you from what the project's docs say, and to decide whether the flow stays Owner-only or goes to domain leads. When it goes to leads, the Owner sets the lead-level path in `workflow.yaml` and each lead adds the steps for its own part (see [Concepts — Work is delegated by domain](/docs/concepts#work-is-delegated-by-domain)).
+The runtime creates a record folder, seeds `record.yaml`, writes a draft `workflow.yaml`, and opens the Owner intake node. The intake node follows the project's own intake instructions from its workflow. The Owner uses that first conversation to talk the work through with you from what the project's docs say, and to decide whether the flow stays Owner-only or goes to domain leads. When it goes to leads, the Owner sets the lead-level path in `workflow.yaml` and each lead adds the steps for its own part (see [Concepts — Work is delegated by domain](/docs/concepts#work-is-delegated-by-domain)).
 
 Normal flows are for project work: implementation tasks, documentation changes, review cycles, design work, research, or any other work the initialized project workflow supports.
 
@@ -54,17 +53,9 @@ An update flow is not for new project work. It is an Owner-only migration flow. 
 
 Update flows keep writes inside the project's `a-docs/`.
 
-### The 0.4.0 Update
+Finish your open flows before updating A-Society itself. The runtime opens flows saved in its current format only, and lists others as incompatible. To keep working on an older version, run it from a separate clone.
 
-0.4.0 makes work delegation by domain the default. Updating a project to 0.4.0 changes its `a-docs/` so that:
-
-- every role reads `agents.md` first, and `agents.md` carries the new invariant: delegate by domain, check work once and review it once, and rely on each other's reports
-- each domain lead's `ownership.yaml` holds a domain summary, which the Owner reads to route work. In the Update flow the Owner writes a first summary for each lead from its docs, and the lead corrects it the next time it finishes work.
-- the Owner's guidance and the workflow route work to domain leads, and each lead shapes its own part of a flow
-
-The full list of migration steps is in the [changelog](https://github.com/KartikGS/a-society/blob/main/CHANGELOG.md).
-
-The runtime also enforces one rule in every project, whatever its `a-docs/` version: only Owner nodes may change a flow's `workflow.yaml`. A role that adds steps below itself writes them in its own part, `workflow-parts/<node-id>.yaml`. If a role in your project edits `workflow.yaml` today, the runtime's repair message tells it where its steps go instead.
+What changed in each version is in the [changelog](https://github.com/KartikGS/a-society/blob/main/CHANGELOG.md).
 
 ---
 

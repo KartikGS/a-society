@@ -79,10 +79,11 @@ export function createRuntimeSessionEvents(deps: RuntimeSessionEventsDeps) {
         }
 
         if (message.event.kind === 'usage.turn_summary') {
-          const { role, contextUsage } = message.event;
-          if (role && contextUsage != null) {
+          const { role, contextUsage, systemPromptBytes } = message.event;
+          if (role) {
             const roleKey = parseRoleIdentity(role).instanceRoleId;
-            session.latestContextUsageByRole[roleKey] = contextUsage;
+            if (contextUsage != null) session.latestContextUsageByRole[roleKey] = contextUsage;
+            if (systemPromptBytes != null) session.systemPromptBytesByRole[roleKey] = systemPromptBytes;
           }
           emitTransientMessage(session, message);
           return;
@@ -90,7 +91,7 @@ export function createRuntimeSessionEvents(deps: RuntimeSessionEventsDeps) {
 
         if (message.event.kind === 'session.compacted') {
           const roleKey = parseRoleIdentity(message.event.role).instanceRoleId;
-          session.latestContextUsageByRole[roleKey] = 0;
+          session.latestContextUsageByRole[roleKey] = message.event.contextUsage ?? 0;
         }
 
         if (isTransientOperatorEvent(message.event)) {

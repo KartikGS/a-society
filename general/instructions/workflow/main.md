@@ -36,8 +36,6 @@ Design workflows from the surfaces the work touches, not from inherited phase lo
 - the Owner asks: "Which domains will this flow change, and which leads own them?"
 - each domain lead asks: "Which surfaces in my domain will this change, and which roles under me own them?"
 
-The Owner does not predict the files, nodes, or artifacts inside a domain.
-
 Start from the smallest legal path:
 
 `Owner intake -> domain-lead work -> Owner closure`
@@ -71,7 +69,8 @@ A node's **inputs**, **outputs**, and **transitions** are *not* authored fields.
 **Transition (edge)** — the forward rule by which work moves between nodes. Every transition has a **transition condition**: the criterion that determines when work passes from one node to the next. Runtime workflow graphs are DAGs; do not model clarification or correction by adding a reverse edge from the downstream node back to the upstream node.
 
 - **Forward handoff** — work passes from the edge's `from` node to its `to` node when the transition condition is satisfied.
-- **Backward clarification or correction handoff** — every forward edge inherently allows the downstream node to hand off backward to its immediate upstream node and wait for a reply without completing. The downstream node enters a waiting state until the response arrives, then resumes. This is runtime handoff behavior, not a separate reverse edge and not an edge-level option. Define when roles may use this behavior in the project's coordination protocol.
+- **Correction by extension** — when a reviewing node finds work that needs fixing, it adds a fix node and a recheck node after itself, in its own part of the flow, and hands off forward to the fix. A failed review therefore reads as `implement → review → fix → recheck → …`, never as a loop. This is the default for rework.
+- **Backward clarification handoff** — every forward edge also allows the downstream node to hand off backward to its immediate upstream node and wait for a reply without completing; the downstream node resumes when the reply arrives. Use it for a quick question, or when the human asks for it. It is runtime handoff behavior, not a reverse edge.
 
 **Parallel fork** — a node may have multiple outgoing transitions that fire simultaneously, producing parallel execution branches. Use when work can proceed concurrently across different roles or role-session identities before converging downstream.
 
@@ -93,13 +92,12 @@ The simplest workflow — a linear sequence of nodes, running once at a time —
 
 The **Owner** is both the universal entry point and the terminal node for every workflow.
 
-**Entry:** a flow begins at the Owner entry node. The runtime loads the active flow context for the Owner, and the user's request arrives as chat input to the Owner session. The Owner talks the request through with the human from what the docs say, identifies the affected domain leads, sets the lead-level path, and routes work to those leads. Each lead shapes its own part of the path.
+**Entry:** a flow begins at the Owner entry node, where the user's request arrives as chat input. Intake itself is described in `$INSTRUCTION_WORKFLOW_COMPLEXITY`.
 
 **Terminal:** every workflow surfaces back to the Owner on completion. The closing role in a workflow does not silently close — it hands the result to the Owner. The Owner acknowledges completion, logs it, and determines whether any follow-up is needed. This closed loop ensures the Owner is always aware of what has been finished.
 
 This means:
-- **The Owner reads the full workflow map; each lead reads its own part.** A domain lead reads the nodes in its domain when it shapes its part of the flow. Other agents receive well-formed input artifacts at their nodes — they see their node contract (input, work, output), not the entire graph.
-- **The Owner routes work to domain leads.** The Owner turns the user's request into the trigger input, sets the lead-level path, and hands work to the leads; each lead routes work inside its own part.
+- **The Owner reads the full workflow map; each lead reads its own part.** Other agents see their node contract (input, work, output), not the entire graph.
 - **Freeform work is valid.** The Owner can engage in discussion, direction-setting, or exploratory thinking without entering any workflow. Not every interaction needs a workflow.
 
 ### Routing means routing, not doing

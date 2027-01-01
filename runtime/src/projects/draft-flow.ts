@@ -5,12 +5,39 @@ import { CURRENT_FLOW_STATE_VERSION, type FlowRun } from '../common/types.js';
 import { getWorkspaceRoot } from '../common/workspace.js';
 import { buildFlowId, syncRecordMetadataFromWorkflow } from './record-metadata.js';
 import { getFlowRecordDir } from '../orchestration/state-paths.js';
+import { canonicalWorkflowDefinitionPath, parseWorkflowFile } from '../context/workflow-file.js';
 
 export function resolveProjectRoot(projectNamespace: string): string {
   return path.join(getWorkspaceRoot(), projectNamespace);
 }
 
-export function buildDraftWorkflowDocument(roleName: string): string {
+/** Notes only a draft flow needs; the project's own intake instructions come first. */
+const DRAFT_INTAKE_NOTES = [
+  'The runtime created this record folder and record.yaml so the first conversation is kept; do not edit record.yaml.',
+  'Before any handoff, set the flow\'s real name, summary, and lead-level path in workflow.yaml.',
+  'If the work stays Owner-only or conversational, write a summary artifact in this record folder and close the forward pass from this node.',
+];
+/** Used when the project's workflow has no owner-intake node with work of its own. */
+const FALLBACK_INTAKE_WORK = ['Ask the human what they want to work on, then route it per the project\'s workflow.'];
+
+/**
+ * The work of the project's own owner-intake node. The draft node's `work` replaces the
+ * canonical node's, so the draft carries it forward instead of restating intake guidance.
+ */
+export function canonicalIntakeWork(projectNamespace: string): string[] {
+  const canonicalPath = canonicalWorkflowDefinitionPath(getWorkspaceRoot(), projectNamespace);
+  if (!fs.existsSync(canonicalPath)) return FALLBACK_INTAKE_WORK;
+  try {
+    const doc = parseWorkflowFile(canonicalPath) as { workflow?: { nodes?: Array<{ id?: unknown; work?: unknown }> } };
+    const work = doc.workflow?.nodes?.find((node) => node?.id === 'owner-intake')?.work;
+    if (Array.isArray(work) && work.length > 0 && work.every((item) => typeof item === 'string')) return work;
+  } catch {
+    // An unreadable canonical workflow surfaces through workflow validation; the draft still starts.
+  }
+  return FALLBACK_INTAKE_WORK;
+}
+
+export function buildDraftWorkflowDocument(roleName: string, intakeWork: string[] = FALLBACK_INTAKE_WORK): string {
   return yaml.dump({
     workflow: {
       name: 'Draft Owner Intake',
@@ -19,16 +46,7 @@ export function buildDraftWorkflowDocument(roleName: string): string {
         {
           id: 'owner-intake',
           role: roleName,
-          work: [
-            'This draft flow exists so the initial Owner conversation is durable from the first turn.',
-            'Use the already loaded startup authority to understand the current project state before routing work.',
-            'Discuss the request with the human from what the docs say; do not investigate other domains\' work product yourself.',
-            'Identify the affected domain leads from their summaries and ownership files, and decide whether the work stays Owner-only or goes to them.',
-            'Before any downstream handoff, edit workflow.yaml to set the real flow name, summary, and lead-level path: the domain leads and how their parts join. Each lead adds the nodes for its own part.',
-            'Create the handoff artifact or artifacts in the record folder for the leads you route to.',
-            'If the work remains Owner-only or purely conversational, write a summary artifact in this record folder and close the forward pass from this node.',
-            'The runtime already created this record folder and record.yaml so the initial conversation is not lost — do not edit record.yaml directly.'
-          ]
+          work: [...intakeWork, ...DRAFT_INTAKE_NOTES]
         }
       ],
       edges: []
@@ -47,7 +65,7 @@ export function initializeDraftFlow(
 
   fs.writeFileSync(
     path.join(recordFolderPath, 'workflow.yaml'),
-    buildDraftWorkflowDocument(roleName),
+    buildDraftWorkflowDocument(roleName, canonicalIntakeWork(projectNamespace)),
     'utf8'
   );
   syncRecordMetadataFromWorkflow(recordFolderPath);

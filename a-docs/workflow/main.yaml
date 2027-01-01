@@ -6,42 +6,40 @@ workflow:
       role: owner
       required_readings:
         - $A_SOCIETY_WORKFLOW_COMPLEXITY
+        - $A_SOCIETY_WORKFLOW
+        - $A_SOCIETY_LOG
+        - $A_SOCIETY_PRINCIPLES
+        - $A_SOCIETY_CURATOR_OWNERSHIP
+        - $A_SOCIETY_TECHNICAL_ARCHITECT_OWNERSHIP
+        - $A_SOCIETY_TECHNICAL_WRITER_OWNERSHIP
+        - $A_SOCIETY_MARKETING_LEAD_OWNERSHIP
       work:
+        - Ask the human what they want to work on, and talk it through from what the docs say.
+        - Size the work and set the lead-level path in workflow.yaml per $A_SOCIETY_WORKFLOW_COMPLEXITY, following $A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT.
+        - Write owner-workflow-plan.md from $A_SOCIETY_COMM_TEMPLATE_PLAN. It and workflow.yaml must exist before any handoff artifact.
+        - Write a handoff artifact for each lead the path activates, following $A_SOCIETY_OWNER_BRIEF_WRITING.
+        - When the work stays within Owner-owned surfaces, do it directly at its permanent location; the flow is then a sole Owner node and closes here per $A_SOCIETY_OWNER_CLOSURE.
         - Read $A_SOCIETY_OWNER_LOG_MANAGEMENT when intake decisions affect $A_SOCIETY_LOG.
-        - Read $A_SOCIETY_OWNER_BRIEF_WRITING when another role will be engaged or when the plan defines an explicit approval or review gate.
-        - Read $A_SOCIETY_OWNER_CLOSURE when a direct Owner path reaches forward-pass closure from this node in the record snapshot.
-        - Follow $A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT when creating or updating workflow.yaml.
-        - Assess the triggered work against the five axes from $A_SOCIETY_WORKFLOW_COMPLEXITY.
-        - Talk the request through with the human from what the docs say. When the docs don't answer a question, ask the owning lead instead of reading its work product.
-        - Identify the affected domains and their leads from the leads' domain summaries and ownership files. Do not predict the files, nodes, or artifacts inside a domain.
-        - Select the tier, set the lead-level path in workflow.yaml (the domain leads, the Owner gates, and where each lead's part ends), and surface known unknowns. Each lead adds the nodes for its own part.
-        - Work inside the active record folder per $A_SOCIETY_RUNTIME_RECORDS_CONTRACT, including the required intake artifacts.
-        - Produce owner-workflow-plan.md using $A_SOCIETY_COMM_TEMPLATE_PLAN, then create the active-path workflow.yaml; both must exist before any downstream handoff artifact is written.
-        - Perform direct Owner work at permanent file locations when the work stays within Owner-owned surfaces and no downstream gate adds unique value; a direct Owner-only flow is represented by a sole Owner node in the record snapshot.
-        - Route to curator-work when the work affects the reusable library or A-Society's documentation stewardship. When it may add to general/ or another shared-promise surface, put owner-framework-decision and curator-finalize in the lead-level path, because a lead's part cannot contain an Owner node.
-        - Route to ta-design when the work affects the executable domain; the TA decides whether design is needed and which developer tracks run.
-        - Route directly to docs-work when the work changes only the public documentation site; when another track makes a user-visible change, docs-work follows that track.
-        - Route to marketing-work when the human asks for outreach work; when the same flow changes user-visible behavior, docs-work runs first.
-        - Issue the scoped handoff artifacts for the Curator, TA, Technical Writer, or Marketing Lead nodes the lead-level path activates.
       human-colab: true
     - id: curator-work
       role: curator
       required_readings:
         - $A_SOCIETY_CURATOR_IMPL_PRACTICES
+        - $A_SOCIETY_STRUCTURE
+        - $A_SOCIETY_PRINCIPLES
+        - $A_SOCIETY_ADOCS_DESIGN
       work:
-        - Implement directly when the touched Curator-owned surfaces fall within Curator authority and no independent Owner decision is required.
-        - When the requested change adds new scope or surface area to general/ — new instruction types, role templates, or structural categories — produce a proposal artifact instead of implementing directly; additions to general/ always require an explicit Owner decision before implementation.
-        - When the requested change clarifies, refines, or extends existing general/ content without expanding its surface area — precision fixes, worked examples, vocabulary alignment — implement directly within Curator authority.
+        - Implement within Curator authority, or write a proposal artifact for new general/ scope, per the scope routing in $A_SOCIETY_CURATOR_IMPL_PRACTICES. Direct implementation needs the plan or Owner handoff to allow it.
         - Update Curator-owned stewardship surfaces touched by the flow, including indexes, ownership files, and related registrations.
         - Route to owner-framework-decision when the path adds new scope or surface area to general/ or another shared-promise surface; otherwise hand off to owner-closure when implementation and stewardship are complete.
-        - A proposal node is not required when the workflow plan or Owner handoff explicitly authorizes direct Curator execution within Curator-owned surfaces.
         - When your part needs nodes below you, add them following the runtime workflow contract ($A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT) before handing off, and change nothing outside your part.
     - id: owner-framework-decision
       role: owner
       required_readings:
         - $A_SOCIETY_OWNER_REVIEW_BEHAVIOR
         - $A_SOCIETY_STRUCTURE
-        - $A_SOCIETY_INDEX
+        - $A_SOCIETY_ARCHITECTURE
+        - $A_SOCIETY_PRINCIPLES
       work:
         - Read $A_SOCIETY_OWNER_BRIEF_WRITING when the decision artifact adds downstream implementation constraints or file-specific directions.
         - Read $A_SOCIETY_EXECUTABLE_COUPLING_MAP when the proposal changes a general/ element with executable format dependencies.
@@ -53,6 +51,8 @@ workflow:
       role: curator
       required_readings:
         - $A_SOCIETY_CURATOR_IMPL_PRACTICES
+        - $A_SOCIETY_STRUCTURE
+        - $A_SOCIETY_ADOCS_DESIGN
       work:
         - Write the approved content at the correct location per $A_SOCIETY_STRUCTURE.
         - Add or verify index and ownership coverage for new or significantly modified Curator-stewarded files.
@@ -61,6 +61,7 @@ workflow:
       role: technical-architect
       required_readings:
         - $A_SOCIETY_TA_ADVISORY_STANDARDS
+        - $A_SOCIETY_PRINCIPLES
       work:
         - Design executable boundaries, role split, and implementation structure for the active flow.
         - Flag any design conclusion that exceeds the approved problem statement or changes framework direction back to the Owner instead of self-routing.
@@ -114,6 +115,9 @@ workflow:
       role: marketing-lead
       required_readings:
         - $A_SOCIETY_MARKETING_LEAD_PRACTICES
+        - $A_SOCIETY_VISION
+        - $A_SOCIETY_MARKETING_POSITIONING
+        - $A_SOCIETY_MARKETING_CHANNELS
       work:
         - Read $A_SOCIETY_MARKETING_OUTREACH_LOG before planning content for a venue that already has entries.
         - Check every claim about agent mode, billing, or host agents against the terms-of-use stance in $A_SOCIETY_ARCHITECTURE.
@@ -134,6 +138,7 @@ workflow:
     - id: owner-closure
       role: owner
       required_readings:
+        - $A_SOCIETY_LOG
         - $A_SOCIETY_OWNER_LOG_MANAGEMENT
         - $A_SOCIETY_OWNER_CLOSURE
       work:

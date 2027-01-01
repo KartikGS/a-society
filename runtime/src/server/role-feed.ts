@@ -9,7 +9,7 @@ export function getOperatorFeedRoleKey(message: OperatorFeedMessage): string | n
   }
 
   if (message.type === 'input_text') {
-    return message.role ? parseRoleIdentity(message.role).instanceRoleId : null;
+    return parseRoleIdentity(message.role).instanceRoleId;
   }
 
   if (message.type === 'operator_event') {

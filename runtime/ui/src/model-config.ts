@@ -229,6 +229,7 @@ export function normalizeAgentModeSettings(value: unknown): AgentModeSettings {
     hostAgentId,
     executablePath: nullableString(raw.executablePath),
     permissionMode: raw.permissionMode === 'auto' ? 'auto' : 'consent',
+    newConversationPerNode: raw.newConversationPerNode !== false,
   };
 }
 

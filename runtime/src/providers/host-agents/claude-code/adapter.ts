@@ -4,6 +4,8 @@ import { HostAgentError } from '../types.js';
 import type {
   HostAgentAdapter,
   HostCapabilities,
+  HostCompactionRequest,
+  HostCompactionResult,
   HostLiveEvent,
   HostProbe,
   HostTurnRequest,
@@ -11,7 +13,7 @@ import type {
   SupportedVersionRange,
 } from '../types.js';
 import { resolveExecutable, runHostProcess } from '../process-runner.js';
-import { buildClaudeCommand } from './command.js';
+import { buildClaudeCommand, buildClaudeCompactCommand } from './command.js';
 import { CLAUDE_EXECUTABLE_NAME, probeClaudeCode } from './probe.js';
 import { ClaudeStreamParser } from './stream-parser.js';
 
@@ -29,7 +31,24 @@ export const CLAUDE_CODE_CAPABILITIES: HostCapabilities = {
   rateLimitReport: true,
   textDeltas: true,
   effortFlag: true,
+  compaction: true,
 };
+
+/** Claude Code's `auto` compaction window on 1M-context models, the default for every alias offered. */
+export const CLAUDE_CODE_DEFAULT_AUTO_COMPACT_WINDOW = 400_000;
+/** The smallest value Claude Code accepts for `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. */
+const CLAUDE_CODE_MIN_AUTO_COMPACT_WINDOW = 100_000;
+
+/**
+ * The window Claude Code compacts at: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` when the runtime's
+ * environment sets a valid value (the host inherits it), otherwise the default.
+ */
+export function claudeCodeAutoCompactWindow(env: NodeJS.ProcessEnv = process.env): number {
+  const configured = Number.parseInt(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW ?? '', 10);
+  return Number.isFinite(configured) && configured >= CLAUDE_CODE_MIN_AUTO_COMPACT_WINDOW
+    ? configured
+    : CLAUDE_CODE_DEFAULT_AUTO_COMPACT_WINDOW;
+}
 
 /** Model aliases `--model` accepts; the CLI has no model-listing command. */
 export const CLAUDE_CODE_MODELS: readonly HostModelOption[] = [
@@ -55,8 +74,51 @@ export class ClaudeCodeAdapter implements HostAgentAdapter {
   readonly models = CLAUDE_CODE_MODELS;
   readonly effortLevels = CLAUDE_CODE_EFFORT_LEVELS;
 
+  autoCompactionWindow(): number {
+    return claudeCodeAutoCompactWindow();
+  }
+
   probe(executablePath: string | null): Promise<HostProbe> {
     return probeClaudeCode(executablePath, this.supportedVersions);
+  }
+
+  async compact(req: HostCompactionRequest, signal: AbortSignal, executablePath: string | null): Promise<HostCompactionResult> {
+    const executable = resolveExecutable(this.executableName, executablePath);
+    if (!executable) {
+      throw new HostAgentError('NOT_INSTALLED', `${this.displayName} is not installed at ${executablePath ?? 'any directory on PATH'}.`);
+    }
+    const command = buildClaudeCompactCommand(req);
+    const parser = new ClaudeStreamParser(() => {});
+    const run = await runHostProcess({
+      executable,
+      args: command.args,
+      stdin: command.stdin,
+      cwd: req.cwd,
+      signal,
+      onLine: (line) => parser.pushLine(line),
+    });
+    if (run.aborted) throw new LLMGatewayError('ABORTED', 'Compaction aborted by operator');
+
+    const outcome = parser.finish(run.stderrTail);
+    switch (outcome.kind) {
+      case 'conversation-missing':
+        return outcome;
+      case 'auth-error':
+        throw new LLMGatewayError('AUTH_ERROR', `${this.displayName}: ${outcome.message}`);
+      case 'rate-limited':
+        throw new LLMGatewayError('RATE_LIMIT', `${this.displayName}: ${outcome.message}${formatReset(outcome.resetsAt)}`);
+      case 'host-error':
+        throw new LLMGatewayError('UNKNOWN', `${this.displayName}: ${outcome.message}`);
+      case 'malformed':
+        throw new LLMGatewayError('PROVIDER_MALFORMED', `${this.displayName} returned unreadable output: ${outcome.detail}\n${outcome.stderrTail}`.trim());
+      default: {
+        const compaction = parser.compaction;
+        if (compaction?.compacted) {
+          return compaction.postTokens !== undefined ? { kind: 'compacted', contextUsage: compaction.postTokens } : { kind: 'compacted' };
+        }
+        return { kind: 'not-compacted', reason: compaction?.reason ?? (outcome.text || 'The coding agent did not compact the conversation.') };
+      }
+    }
   }
 
   async runTurn(

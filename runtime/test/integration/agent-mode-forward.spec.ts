@@ -36,6 +36,7 @@ import { clearProbeCache } from '../../src/providers/host-agents/version.js';
 import crypto from 'node:crypto';
 import { HOST_RECOVERY_PREAMBLE, HOST_SYSTEM_PROMPT_FILE, createHostTurnExecutor } from '../../src/common/host-role-turn.js';
 import { noteAcceptedWorkflowFile, resetAcceptedWorkflowFiles } from '../../src/tools/workflow-write-validation.js';
+import { pathsGetAllowRule } from '../../src/context/paths.js';
 import type { RoleSession, RuntimeMessageParam } from '../../src/common/types.js';
 import { CONSENT_CHECK_RESULT, CURRENT_FLOW_STATE_VERSION, defaultConsentState } from '../../src/common/types.js';
 import type { ConsentCheckRequest, ConsentCheckResult, ConsentGate, ConsentRequest, FlowRun } from '../../src/common/types.js';
@@ -236,7 +237,10 @@ describe('agent mode forward pass', { timeout: 30_000 }, () => {
     expect(owner.args).toContain('--session-id');
     expect(fs.realpathSync(owner.cwd)).toBe(fs.realpathSync(projectRoot));
     expect(flagValues(owner.args, '--add-dir')).toEqual([path.resolve(recordDir)]);
-    expect(flagValues(owner.args, '--allowedTools')).toEqual([`Read(/${workspaceRoot}/**)`]);
+    expect(flagValues(owner.args, '--allowedTools')).toEqual([
+      `Read(/${workspaceRoot}/**)`,
+      `Bash(${pathsGetAllowRule(projectRoot)})`,
+    ]);
     expect(flagValue(owner.args, '--permission-mode')).toBe('default');
 
     const promptFile = getRoleStateFilePath(ref, 'owner', HOST_SYSTEM_PROMPT_FILE);

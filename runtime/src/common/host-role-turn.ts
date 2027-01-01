@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SpanStatusCode } from '@opentelemetry/api';
 import { CONSENT_CHECK_RESULT, LLMGatewayError } from './types.js';
+import { pathsGetAllowRule } from '../context/paths.js';
 import { CONSENT_MODE } from '../../shared/protocol-constants.js';
 import type {
   ConsentCheckRequest,
@@ -219,7 +220,9 @@ export function buildHostPermissionProfile(
   consentGate: ConsentGate | undefined,
   grants: OneTimeGrants,
   workspaceRoot: string,
-  permissionMode: HostPermissionMode = 'consent'
+  permissionMode: HostPermissionMode = 'consent',
+  /** Commands (or Claude Code wildcard patterns) every consent level allows, such as the paths lookup. */
+  alwaysAllowedCommands: string[] = []
 ): HostPermissionProfile {
   const readOnlyRoots = [workspaceRoot];
   if (permissionMode === 'auto') {
@@ -238,7 +241,7 @@ export function buildHostPermissionProfile(
   return {
     mode,
     allowedWritePaths: unique(grants.writePaths),
-    allowedCommands: unique([...Object.keys(state.bash.allowedCommands), ...grants.commands]),
+    allowedCommands: unique([...alwaysAllowedCommands, ...Object.keys(state.bash.allowedCommands), ...grants.commands]),
     allowedMcpTools: unique([...Object.keys(state.mcp.allowedTools), ...grants.mcpTools]),
     readOnlyRoots,
   };
@@ -502,7 +505,7 @@ export function createHostTurnExecutor(input: HostTurnExecutorInput): () => Prom
               message,
               cwd: context.projectRoot,
               extraWritableDirs: writeRoots.filter((dir) => dir !== path.resolve(context.projectRoot)),
-              permissions: buildHostPermissionProfile(consentGate, grants, context.workspaceRoot, context.permissionMode),
+              permissions: buildHostPermissionProfile(consentGate, grants, context.workspaceRoot, context.permissionMode, [pathsGetAllowRule(context.projectRoot)]),
               model: context.model,
               effort: context.effort,
             }, onEvent, signal ?? new AbortController().signal, executablePath);

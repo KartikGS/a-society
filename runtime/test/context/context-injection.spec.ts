@@ -59,6 +59,20 @@ describe('context-injection', () => {
     expect(bundle.bundleContent).toContain('Owner role doc');
   });
 
+  it('gives the paths command and resolves only the variables the loaded files mention', () => {
+    const tmpDir = createWorkspace();
+    fs.writeFileSync(path.join(tmpDir, 'a-society', 'a-docs', 'agents.md'), 'Agent orientation. Read $TEST_OWNER_ROLE first.');
+    const { bundleContent } = ContextInjectionService.buildContextBundle(
+      'a-society', 'owner', '/test/record', { projectNamespace: 'a-society', flowId: 'test-flow' }
+    );
+
+    const projectRoot = path.join(tmpDir, 'a-society');
+    expect(bundleContent).toContain('--- PATHS ---');
+    expect(bundleContent).toContain(`\`node ${path.resolve('bin/paths.mjs')} --project ${projectRoot} get NAME\``);
+    expect(bundleContent).toContain(`Paths, relative to ${projectRoot}, for the variables used above:\n$TEST_OWNER_ROLE a-docs/roles/owner/main.md`);
+    expect(bundleContent).not.toContain('$TEST_AGENTS a-docs/agents.md');
+  });
+
   it('uses RUNTIME-LOADED REQUIRED READING heading and already-loaded statement', () => {
     const bundle = buildBundle();
 

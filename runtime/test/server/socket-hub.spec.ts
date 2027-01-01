@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { SocketHub } from '../../src/server/socket-hub.js';
+import { createSocketHub } from '../../src/server/socket-hub.js';
 import type { FlowRun } from '../../src/common/types.js';
 
 function fakeSocket(): WebSocket & { sent: unknown[] } {
@@ -17,7 +17,7 @@ function fakeSocket(): WebSocket & { sent: unknown[] } {
 
 describe('socket-hub', () => {
   it('serializes messages to open sockets', () => {
-    const hub = new SocketHub();
+    const hub = createSocketHub();
     const socket = fakeSocket();
 
     hub.send(socket, {
@@ -34,7 +34,7 @@ describe('socket-hub', () => {
   });
 
   it('only broadcasts to sockets subscribed to that flow', () => {
-    const hub = new SocketHub();
+    const hub = createSocketHub();
     const matching = fakeSocket();
     const other = fakeSocket();
     const ref = { projectNamespace: 'demo', flowId: 'flow-1' };
@@ -52,6 +52,7 @@ describe('socket-hub', () => {
       hasActiveSession: false,
       contextUsageByRole: {},
       contextWindowByRole: {},
+    systemPromptBytesByRole: {},
       roleConfigurations: {},
       projectSettingsEnabled: false,
     });
@@ -61,7 +62,7 @@ describe('socket-hub', () => {
   });
 
   it('drops subscriptions when a socket is removed', () => {
-    const hub = new SocketHub();
+    const hub = createSocketHub();
     const socket = fakeSocket();
     const ref = { projectNamespace: 'demo', flowId: 'flow-1' };
 

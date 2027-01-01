@@ -13,16 +13,17 @@ import { parseClientMessage } from './protocol.js';
 import { createRuntimeSessionManager } from './runtime-session/manager.js';
 import { registerProjectSettingsRoutes } from './project-settings-routes.js';
 import { registerSettingsRoutes } from './settings-routes.js';
-import { SocketHub } from './socket-hub.js';
+import { createSocketHub } from './socket-hub.js';
 import { registerStaticUi } from './static-ui.js';
 
 function buildServer() {
   SessionStore.init();
 
   const app = express();
+  app.use(express.json());
   const httpServer = http.createServer(app);
   const wss = new WebSocketServer({ server: httpServer });
-  const socketHub = new SocketHub();
+  const socketHub = createSocketHub();
   const flowReadModel = createFlowReadModel();
   const runtimeSessions = createRuntimeSessionManager({ socketHub, flowReadModel });
 

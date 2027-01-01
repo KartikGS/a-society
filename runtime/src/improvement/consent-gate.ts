@@ -9,6 +9,7 @@ import {
   CONSENT_RESPONSE_DECISION,
 } from '../../shared/protocol-constants.js';
 import { parseRoleIdentity } from '../../shared/role-id.js';
+import { isPathsGetCommand } from '../context/paths.js';
 import type { ConsentChangePreviewRef, ProposedFileChange } from '../../shared/document-view.js';
 import type {
   ConsentCheckRequest,
@@ -55,6 +56,7 @@ export function isAutoAllowedBashCommand(command: string): boolean {
   const tokens = normalized.split(/\s+/);
   if (tokens.some((token) => token.includes('*') || token.includes('?'))) return false;
 
+  if (isPathsGetCommand(tokens)) return true;
   const [binary, ...args] = tokens;
   if (binary === 'pwd') return args.length === 0;
   if (binary === 'ls') return args.every(isSafeRelativeToken);

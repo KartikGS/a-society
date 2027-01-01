@@ -1,12 +1,6 @@
 # A-Society — General Library Index
 
-This is the single source of truth for reusable general-library file paths in `a-society/general/`.
-
-**Paths in this table are project-relative** — relative to this project's root (the folder that contains `a-docs/`), not the workspace. For A-Society that root is `a-society/`, so `general/roles/owner/main.md` resolves to `a-society/general/roles/owner/main.md`. Write paths without the project-folder prefix; the runtime resolves them under the project namespace, which keeps the index correct even when the project lives in a different folder (e.g. a git worktree).
-
-Runtime initialization flows inject this index so the initialization Owner can resolve A-Society's reusable instructions and templates while creating a project's first `a-docs/` layer. Internal A-Society agents working on the framework itself use `a-society/a-docs/indexes/main.md` for internal paths, runtime contracts, feedback locations, and project-specific A-Society documentation.
-
-When a file moves, update **only the relevant row here**. All docs referencing a variable name (`$VAR`) will resolve correctly from a single change.
+The reusable `general/` library: instructions and templates. Initialization and update flows load this table as the library's catalog. Paths are relative to the project root (the folder that holds `a-docs/`); everyone else looks them up with the runtime's paths command.
 
 ---
 
@@ -22,7 +16,7 @@ When a file moves, update **only the relevant row here**. All docs referencing a
 | `$INSTRUCTION_ADOCS_DESIGN` | `general/instructions/a-docs-design.md` | How to create and maintain an a-docs design-principles file for any project |
 | `$INSTRUCTION_AGENTS` | `general/instructions/agents.md` | How to create an agents.md for any project — including the work-delegation invariant every project carries |
 | `$INSTRUCTION_ROLES` | `general/instructions/roles/main.md` | How to create role documents — archetypes and templates |
-| `$INSTRUCTION_REQUIRED_READINGS` | `general/instructions/roles/required-readings.md` | How to maintain per-role `required-readings.yaml` files — machine-readable startup-context authority and the standard entries (`agents.md` first; the Owner's lead ownership files) |
+| `$INSTRUCTION_REQUIRED_READINGS` | `general/instructions/roles/required-readings.md` | How to maintain per-role `required-readings.yaml` files — machine-readable startup context: only what a role needs at every node (`agents.md` first; the vision for the Owner only) |
 | `$INSTRUCTION_OWNERSHIP` | `general/instructions/roles/ownership.md` | How to maintain per-role `ownership.yaml` files — distributed surface accountability and domain-lead summaries |
 | `$INSTRUCTION_ARCHITECTURE` | `general/project-types/executable/instructions/project-information/architecture.md` | How to create an architecture document for projects with an executable layer |
 | `$INSTRUCTION_LOG` | `general/instructions/project-information/log.md` | How to create a project log for any project |

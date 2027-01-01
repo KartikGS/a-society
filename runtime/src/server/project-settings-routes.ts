@@ -1,4 +1,4 @@
-import express, { type Express, type Request, type Response } from 'express';
+import type { Express, Request, Response } from 'express';
 import { assertSafeStateSegment } from '../orchestration/state-paths.js';
 import { listProjectRoles } from '../projects/project-roles.js';
 import { loadProjectSettings, saveProjectSettings } from '../projects/project-settings-store.js';
@@ -17,8 +17,6 @@ function resolveProjectNamespace(req: Request, res: Response): string | null {
 }
 
 export function registerProjectSettingsRoutes(app: Express): void {
-  app.use(express.json());
-
   app.get('/api/projects/:projectNamespace/roles', (req: Request, res: Response) => {
     const projectNamespace = resolveProjectNamespace(req, res);
     if (projectNamespace === null) return;

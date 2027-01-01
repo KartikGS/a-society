@@ -13,6 +13,7 @@ import { FEEDBACK_REPORTS_DIR } from '../../shared/protocol-constants.js';
 import { ContextInjectionService } from '../context/injection.js';
 import { buildImprovementEntryMessage } from '../context/session-entry.js';
 import * as SessionStore from '../orchestration/store.js';
+import { isNewConversationPerNode, startNewRoleConversation } from '../orchestration/role-conversation.js';
 import { resolveRoleModel } from '../orchestration/role-model.js';
 import { resolveHostRoleModel } from '../orchestration/host-role-model.js';
 import { resolveRoleMcpManager } from '../orchestration/role-mcp-manager.js';
@@ -154,14 +155,7 @@ function feedbackKindFileSegment(flowRun: FlowRun): string {
 
 function assignedFeedbackArtifactRelativePath(flowRun: FlowRun): string {
   const existing = flowRun.improvementPhase?.feedbackArtifactPath;
-  // Keep a path already in the new folder, or a legacy report that already exists on disk.
-  // A legacy `a-society/feedback/…` path for a report not yet written moves to the new folder.
-  if (
-    existing &&
-    (existing.startsWith(`${FEEDBACK_REPORTS_DIR}/`) || fs.existsSync(path.resolve(flowRun.workspaceRoot, existing)))
-  ) {
-    return existing;
-  }
+  if (existing) return existing;
 
   return path.posix.join(
     FEEDBACK_REPORTS_DIR,
@@ -446,24 +440,28 @@ async function runMetaAnalysisEntry(
         const metaAnalysisInstructionPath = path.join(
           flowRun.workspaceRoot, flowRun.projectNamespace, 'a-docs', 'improvement', 'meta-analysis.md'
         );
+        // By default the step starts a new conversation and the role reflects from the record
+        // and its own feed. With one conversation per flow, the message is appended to the
+        // forward-pass session.
+        const newConversation = !existing || isNewConversationPerNode();
+        const feedPath = SessionStore.getRoleFeedPath(flowRef, roleInstanceId);
         const userMessage = buildImprovementEntryMessage({
           stepLabel: 'meta-analysis',
           recordFolderPath,
           workspaceRoot: flowRun.workspaceRoot,
           instructionFilePath: metaAnalysisInstructionPath,
           findingsFilePaths,
+          ...(newConversation && fs.existsSync(feedPath) ? { feedPath } : {}),
           completionSignal: [
             `Produce your findings artifact at exactly this runtime-assigned path: ${assignedFindingsRepoPath}.`,
             'Do not choose a sequence number or alternate filename.',
             `When your findings artifact is saved, emit a meta-analysis-complete handoff block with findings_path set exactly to ${assignedFindingsRepoPath}.`
           ].join(' ')
         });
-        // Continue from the forward-pass session so the role can reflect on what it actually did.
-        // A fresh session would leave the role with no record of its own decisions, tool calls,
-        // or errors — making findings superficial. The meta-analysis message is appended on top.
         if (existing) {
           session = existing;
           session.isActive = true;
+          if (newConversation) startNewRoleConversation(session);
         } else {
           session = {
             roleName: roleInstanceId,

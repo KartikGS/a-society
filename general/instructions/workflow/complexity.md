@@ -16,17 +16,19 @@ The solution is **proportional, delegated workflow construction**. The same gove
 
 ## The Dynamic Complexity Model
 
-At intake, the Owner talks the request through with the human from what the docs say, conducts a complexity analysis, and writes a workflow plan at the domain-lead level: the affected domains, the lead for each, what each lead must deliver, and any Owner gates. Each lead plans its own part when it is engaged — the surfaces it touches, the roles under it, and any design, implementation, review, or registration nodes. For trivial tasks, the flow may be Owner-only or one lead between intake and closure. For complex, multi-domain tasks, it may include parallel lead tracks and joins.
+At intake, the Owner asks the human what they want to work on, talks it through from what the docs say, conducts a complexity analysis, and writes a workflow plan at the domain-lead level: the affected domains, the lead for each, what each lead must deliver, and any Owner gates. Each lead plans its own part when it is engaged — the surfaces it touches, the roles under it, and any design, implementation, review, or registration nodes. For trivial tasks, the flow may be Owner-only or one lead between intake and closure. For complex, multi-domain tasks, it may include parallel lead tracks and joins.
 
 The workflow is not a fixed template applied uniformly. It is **constructed per task**, governed by the same hard rules, and scaled to the task's actual demands.
 
 Three principles govern the model:
 
-**1. Domain-first routing.** Before choosing a tier, identify which domains the task affects, from the domain leads' summaries and ownership files. The Owner does not predict the files, nodes, or artifacts inside a domain; the lead identifies them. Workflow shape is derived from the domains and their surfaces, not from habit or from a default phase sequence.
+**1. Domain-first routing.** Before choosing a tier, identify which domains the task affects, from the domain leads' summaries. The Owner does not predict the files, nodes, or artifacts inside a domain; the lead identifies them. Workflow shape is derived from the domains and their surfaces, not from habit or from a default phase sequence.
 
 **2. Start from the smallest legal path.** The default path is `Owner intake -> domain-lead work -> Owner closure`. Add nodes only when they add unique value that the smaller path cannot provide safely.
 
 **3. Gates are conditional, not ceremonial.** Add a design, review, approval, or registration node only when it contributes unique decision value, unique review value, or unique stewardship value. Do not preserve a gate merely because a previous workflow version had one. This applies at every level: the Owner adds Owner gates, and each lead adds nodes in its own part.
+
+**4. Three standards, in order.** Shape each path toward comprehensive work (every touched standing surface has a role that reports it as updated, unchanged, or deferred to its owner), then cost (each role gets only the context and checks it needs to act safely), then latency (no unneeded serial steps; parallel tracks only where the work is independent). When they conflict, the earlier one wins.
 
 ---
 

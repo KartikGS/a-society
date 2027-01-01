@@ -11,7 +11,7 @@ This document is the standing reference for the coupling surface between A-Socie
 
 | Element | Dependency | Executable capability |
 |---|---|---|
-| Index table format | Yes | Path validation |
+| Index table format | Yes | Path validation, the paths command (`get` and `add`), and context injection's variable paths |
 | Runtime workflow YAML contract (`$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT`), including workflow parts | Yes | Workflow composition (`workflow.yaml` plus `workflow-parts/<node-id>.yaml`), workflow graph validation and write authorship (only Owner nodes change `workflow.yaml`; a node writes only its own part), node-entry injection (including the contract-injection trigger), active-flow routing, backward-pass planning, `human-colab` operator handoff- and closure-approval gate, `await-all-inputs` AND-join scheduling |
 | Runtime records contract (`$A_SOCIETY_RUNTIME_RECORDS_CONTRACT`) | Yes | Draft flow creation, initialization flow creation, file-tool write scoping, host agent write scoping (agent mode), workflow-part placement, backward-pass artifact placement |
 | `$A_SOCIETY_RUNTIME_ADOCS_MANIFEST` file format and `copy` source paths | Yes | Scaffolding and runtime health checks |
@@ -35,7 +35,7 @@ Rows that depend on `a-docs/` content are still standing executable dependencies
 
 | Maintained guidance surface | Executable capability | Status |
 |---|---|---|
-| `$INSTRUCTION_INDEX` | Path validation | Closed — capability wording plus manual fallback |
+| `$INSTRUCTION_INDEX` | Path validation / path lookup and registration | Closed — tells roles to look up and register paths with the runtime's command, and never to read the index |
 | `$INSTRUCTION_WORKFLOW_GRAPH` | Workflow graph validation / workflow composition / node-entry injection / backward-pass planning | Closed — points to `$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT` for runtime schema, interpretation, and workflow parts. Its advice to give each lead node a `work` bullet that names the runtime workflow contract relies on the runtime's contract-injection trigger (`runtime/src/context/session-entry.ts`); if that trigger changes, this guidance changes with it |
 | `$INSTRUCTION_WORKFLOW_MODIFY` | Backward-pass planning | Closed — capability wording plus manual fallback |
 | `$INSTRUCTION_WORKFLOW_COMPLEXITY` | Backward-pass planning | Closed — capability wording plus manual fallback |

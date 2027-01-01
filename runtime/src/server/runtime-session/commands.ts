@@ -51,11 +51,9 @@ import {
   isAwaitingHumanReply,
   resolveHumanInputTarget,
 } from './human-input.js';
-import { compactPersistedRoleContext } from './manual-compaction.js';
+import { compactHostRoleConversation, compactPersistedRoleContext } from './manual-compaction.js';
 import type { ActiveSession } from './types.js';
 
-export const HOST_COMPACTION_UNSUPPORTED_MESSAGE =
-  'This role runs on a host agent, which manages its own context compaction.';
 
 type RuntimeSessionCommandsDeps = {
   activeSessions: Map<string, ActiveSession>;
@@ -145,11 +143,7 @@ export function createRuntimeSessionCommands(deps: RuntimeSessionCommandsDeps) {
       startFlowRunner(session, flowRun.projectNamespace);
     }
 
-    emitHistoricalMessage(session, {
-      type: 'input_text',
-      role: targetRole,
-      text,
-    });
+    if (targetRole) emitHistoricalMessage(session, { type: 'input_text', role: targetRole, text });
     session.orchestrator.wake();
     emitFlowState(session);
   }
@@ -499,15 +493,6 @@ export function createRuntimeSessionCommands(deps: RuntimeSessionCommandsDeps) {
     }
 
     const session = getOrCreateChoiceSession(ref);
-    const label = mode === IMPROVEMENT_CHOICE_MODE.NONE
-      ? 'No improvement'
-      : mode === IMPROVEMENT_CHOICE_MODE.GRAPH_BASED
-        ? 'Graph-based improvement'
-        : 'Parallel improvement';
-    emitHistoricalMessage(session, {
-      type: 'input_text',
-      text: label,
-    });
 
     if (mode === IMPROVEMENT_CHOICE_MODE.NONE) {
       try {
@@ -564,11 +549,6 @@ export function createRuntimeSessionCommands(deps: RuntimeSessionCommandsDeps) {
     }
 
     const session = getOrCreateChoiceSession(ref);
-    const label = decision === FEEDBACK_CONSENT_DECISION.GRANTED ? 'Generate upstream feedback' : 'Skip upstream feedback';
-    emitHistoricalMessage(session, {
-      type: 'input_text',
-      text: label,
-    });
 
     if (decision === FEEDBACK_CONSENT_DECISION.DENIED) {
       try {
@@ -741,10 +721,11 @@ export function createRuntimeSessionCommands(deps: RuntimeSessionCommandsDeps) {
 
     const roleName = resolveWorkflowRoleName(flowRun, role);
     const roleInstanceId = parseRoleIdentity(roleName).instanceRoleId;
-    // Compaction summarizes through the API, so it applies to API flows only.
-    const compactionRefusal = resolveTurnBackend(flowRun).kind === 'host'
-      ? HOST_COMPACTION_UNSUPPORTED_MESSAGE
-      : SettingsStore.hasUsableConfiguredModel() ? null : SettingsStore.MODEL_CONFIGURATION_REQUIRED_MESSAGE;
+    // API flows summarize through the configured model; host flows ask the coding agent to compact.
+    const turnBackend = resolveTurnBackend(flowRun);
+    const compactionRefusal = turnBackend.kind === 'host' || SettingsStore.hasUsableConfiguredModel()
+      ? null
+      : SettingsStore.MODEL_CONFIGURATION_REQUIRED_MESSAGE;
     if (compactionRefusal) {
       broadcastToFlow(ref, {
         type: 'operator_event',
@@ -800,15 +781,27 @@ export function createRuntimeSessionCommands(deps: RuntimeSessionCommandsDeps) {
     session.manualCompactionControllers.set(roleInstanceId, controller);
     ensureManualCompactionSigintHandler(session);
 
-    void compactPersistedRoleContext({
-      flowRun,
-      flowRef: ref,
-      roleName,
-      roleInstanceId,
-      trigger: 'manual',
-      signal: controller.signal,
-      operatorRenderer: session.sink,
-    })
+    const compaction = turnBackend.kind === 'host'
+      ? compactHostRoleConversation({
+        flowRun,
+        flowRef: ref,
+        roleName,
+        roleInstanceId,
+        agentId: turnBackend.agentId,
+        signal: controller.signal,
+        operatorRenderer: session.sink,
+      })
+      : compactPersistedRoleContext({
+        flowRun,
+        flowRef: ref,
+        roleName,
+        roleInstanceId,
+        trigger: 'manual',
+        signal: controller.signal,
+        operatorRenderer: session.sink,
+      });
+
+    void compaction
       .then((result) => {
         if (!result.compacted) {
           if (result.aborted) {
@@ -822,7 +815,6 @@ export function createRuntimeSessionCommands(deps: RuntimeSessionCommandsDeps) {
           });
           return;
         }
-        session.latestContextUsageByRole[roleInstanceId] = 0;
         emitFlowState(session);
       })
       .catch((error: any) => {

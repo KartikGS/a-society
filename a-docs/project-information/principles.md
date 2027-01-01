@@ -11,6 +11,7 @@ An agent's context window is finite and shared. Required reading should contain 
 - Load documents at session start only if the role cannot do its job without them
 - Documents needed by some agents but not all are not universal required reading — they are loaded on-demand by the specific role that needs them
 - When designing a new artifact or feature, ask: "Which agent loads this, and when?" If the answer is "only when X happens," do not add it to required reading lists
+- Guidance for one stage of the workflow loads at that stage's node, not at startup
 
 **Consequence:** A feature that requires every agent to load a file it rarely uses is a poorly scoped feature. Redesign the scope before shipping.
 
@@ -57,3 +58,14 @@ A-Society's folder structure is a deliberate expression of what the framework is
 - Do not add to `a-docs/` unless the artifact is documentation for agents working on A-Society itself
 
 **Consequence:** When in doubt about placement, apply the placement test from `$A_SOCIETY_STRUCTURE`: "Is this true only of A-Society, or would it be equally true of a legal project, a writing project, and a software project?"
+
+---
+
+## 5. Describe Only the Current Version
+
+Docs and code describe the version they ship with. `CHANGELOG.md` and git history are the record of what changed.
+
+- No transition notes ("this used to…", "since 0.x…") in docs, and no compatibility or legacy code paths for older state in the runtime
+- An operator finishes open flows before updating A-Society, and can run another version from a separate clone
+
+**Consequence:** A change that needs a migration note describes it in `CHANGELOG.md`, where the Update flow reads it, not in the standing docs.

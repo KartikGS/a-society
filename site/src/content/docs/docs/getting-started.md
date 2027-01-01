@@ -103,7 +103,7 @@ Agent mode runs each role turn on a coding agent installed on your machine inste
 
 A-Society never reads or stores the agent's credentials; it runs your own `claude` CLI as you signed in to it. **Billing follows the CLI's own sign-in.** If `ANTHROPIC_API_KEY` is set where the runtime runs, Claude Code uses that key, and you are billed for API usage, instead of a subscription sign-in. Check the auth source that **Check agent** reports before your first flow.
 
-In agent mode the coding agent manages its own model, skills, MCP servers, and context compaction. A-Society still owns the workflow, handoffs, records, the backward pass, and feedback. Details: [Runtime Guide — Agent mode](/docs/runtime-guide#agent-mode).
+In agent mode the coding agent manages its own model, skills, MCP servers, and automatic compaction. A-Society still owns the workflow, handoffs, records, the backward pass, and feedback. Details: [Runtime Guide — Agent mode](/docs/runtime-guide#agent-mode).
 
 ---
 

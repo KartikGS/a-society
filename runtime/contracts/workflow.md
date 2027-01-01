@@ -136,9 +136,9 @@ Use record `workflow.yaml` and the workflow parts as the active-path snapshot.
 
 ## Node-Entry Injection
 
-On first entry to a node, the node-entry user message includes the resolved node contract:
+By default each node starts a new conversation for its role, so the role sees its startup context and this node only. When the node starts, or a new conversation re-enters it, the node-entry user message includes the resolved node contract:
 
-- `required_readings` — resolved through the project's index and included as file blocks. Injected only on first entry to that node. Reopened nodes and later same-role transitions rely on prior session continuity plus the current task inputs.
+- `required_readings` — resolved through the project's index and included as file blocks, followed by the paths of the variables those files and the `work` bullets use. A role re-entering a node within the same conversation already has them and gets only the current task inputs.
 - `work` — the node's task bullets.
 - this contract, when one of the node's `work` bullets mentions `workflow.yaml`, a workflow part, or the runtime workflow contract.
 - the live handoff picture — inbound handoffs received (with artifact contents), inbound not yet received, and outbound edges sent / not yet sent — all derived from `edges` and handoff state.

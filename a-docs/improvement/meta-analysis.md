@@ -40,6 +40,7 @@ Backward pass meta-analysis is allowed to directly correct local standing framew
 - The Owner may directly update Owner-owned governance surfaces during this phase as well.
 - Historical records are immutable. Do not rewrite old record artifacts, reports, or archived logs.
 - Changes to `general/`, upstream runtime/tooling behavior, or other A-Society-deliverable surfaces that are not locally owned fixes belong in the final feedback artifact, not as direct edits here.
+- Make a fix within your authority now; do not queue it in a backlog or in Next Priorities. Do not start an approval loop from this phase: record what you cannot fix yourself in your findings.
 
 Your findings artifact should record:
 - what friction you encountered

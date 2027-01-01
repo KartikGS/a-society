@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LLMGatewayError } from '../../../src/common/types.js';
-import { ClaudeCodeAdapter } from '../../../src/providers/host-agents/claude-code/adapter.js';
+import { ClaudeCodeAdapter, CLAUDE_CODE_DEFAULT_AUTO_COMPACT_WINDOW, claudeCodeAutoCompactWindow } from '../../../src/providers/host-agents/claude-code/adapter.js';
 import { runHostProcess } from '../../../src/providers/host-agents/process-runner.js';
 import { assertHostReady, getHostAgent } from '../../../src/providers/host-agents/registry.js';
 import { HostAgentError } from '../../../src/providers/host-agents/types.js';
@@ -123,6 +123,40 @@ describe('ClaudeCodeAdapter against the fake CLI', () => {
     const history = JSON.parse(fs.readFileSync(path.join(stateDir, `${CONVERSATION_ID}.json`), 'utf8'));
     expect(history.map((m: { content: string }) => m.content)).toEqual(['Begin.', 'one', 'next', 'two']);
     expect(invocations()[1].args).toContain('--resume');
+  });
+
+  it('compacts an existing conversation with /compact on stdin and reports the new size', async () => {
+    writeScript([{ reply: 'one' }]);
+    const signal = new AbortController().signal;
+    await adapter.runTurn(request(), () => undefined, signal, FAKE_CLAUDE);
+
+    const result = await adapter.compact({ conversationId: CONVERSATION_ID, cwd: tmp, model: 'haiku' }, signal, FAKE_CLAUDE);
+
+    expect(result).toEqual({ kind: 'compacted', contextUsage: 1234 });
+    const call = invocations()[1];
+    expect(call.stdin).toBe('/compact');
+    expect(call.args[call.args.indexOf('--resume') + 1]).toBe(CONVERSATION_ID);
+    expect(call.args[call.args.indexOf('--model') + 1]).toBe('haiku');
+    expect(call.args).not.toContain('--append-system-prompt-file');
+  });
+
+  it('reports a compaction the host declined', async () => {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, `${CONVERSATION_ID}.json`), JSON.stringify([{ role: 'user', content: 'only one' }]));
+    const result = await adapter.compact({ conversationId: CONVERSATION_ID, cwd: tmp, model: null }, new AbortController().signal, FAKE_CLAUDE);
+    expect(result).toEqual({ kind: 'not-compacted', reason: 'Not enough messages to compact.' });
+  });
+
+  it('returns conversation-missing when compacting an unknown conversation', async () => {
+    const result = await adapter.compact({ conversationId: CONVERSATION_ID, cwd: tmp, model: null }, new AbortController().signal, FAKE_CLAUDE);
+    expect(result).toEqual({ kind: 'conversation-missing' });
+  });
+
+  it('measures the context meter against CLAUDE_CODE_AUTO_COMPACT_WINDOW when it is valid', () => {
+    expect(claudeCodeAutoCompactWindow({})).toBe(CLAUDE_CODE_DEFAULT_AUTO_COMPACT_WINDOW);
+    expect(claudeCodeAutoCompactWindow({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000' })).toBe(200_000);
+    expect(claudeCodeAutoCompactWindow({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '5000' })).toBe(CLAUDE_CODE_DEFAULT_AUTO_COMPACT_WINDOW);
+    expect(claudeCodeAutoCompactWindow({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: 'big' })).toBe(CLAUDE_CODE_DEFAULT_AUTO_COMPACT_WINDOW);
   });
 
   it('returns conversation-missing for an unknown resume id', async () => {

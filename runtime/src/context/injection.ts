@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildRoleContext } from './registry.js';
-import { resolveVariableFromIndex } from './paths.js';
+import { loadProjectIndex, pathsCommand, renderVariablePaths, resolveVariableFromIndex } from './paths.js';
 import { RUNTIME_MANAGED_REQUIRED_READING_VARIABLES } from './required-reading.js';
 import { parseRoleIdentity } from '../../shared/role-id.js';
 import type { FlowRef } from '../common/types.js';
@@ -51,9 +51,11 @@ export class ContextInjectionService {
 
     // 0b. Runtime-owned session contracts
     bundle += `--- RUNTIME-MANAGED SESSION CONTRACTS ---\n`;
+    const contractTexts: string[] = [];
     for (const contract of RUNTIME_SESSION_CONTRACTS) {
       if (fs.existsSync(contract.filePath)) {
         const content = fs.readFileSync(contract.filePath, 'utf8');
+        contractTexts.push(content);
         bundle += `\n[FILE: ${contract.label}]\n`;
         bundle += `${content}\n\n`;
       } else {
@@ -63,6 +65,8 @@ export class ContextInjectionService {
 
     // 1. Resolve and inject required reading
     const roleEntry = buildRoleContext(projectNamespace, roleInstanceId);
+    const index = loadProjectIndex(projectNamespace);
+    const loadedTexts: string[] = [];
 
     if (roleEntry) {
       bundle += `--- RUNTIME-LOADED REQUIRED READING FOR ${roleIdentity.instanceRoleId} IN ${projectNamespace} ---\n`;
@@ -74,9 +78,10 @@ export class ContextInjectionService {
         if (RUNTIME_MANAGED_REQUIRED_READING_VARIABLES.has(varName)) {
           continue;
         }
-        const resolvedPath = resolveVariableFromIndex(varName, projectNamespace);
+        const resolvedPath = resolveVariableFromIndex(varName, projectNamespace, index);
         if (resolvedPath && fs.existsSync(resolvedPath)) {
           const content = fs.readFileSync(resolvedPath, 'utf8');
+          loadedTexts.push(content);
           bundle += `\n[FILE: ${varName} (resolved to ${resolvedPath})]\n`;
           bundle += `${content}\n\n`;
         } else {
@@ -86,6 +91,17 @@ export class ContextInjectionService {
     } else {
       bundle += `--- UNKNOWN ROLE: ${roleIdentity.instanceRoleId} IN ${projectNamespace}. No required reading available. ---\n\n`;
     }
+
+    // 2. Paths: resolved for the variables the loaded files use; a command for any other.
+    const command = pathsCommand(projectNamespace);
+    bundle += `--- PATHS ---\n`;
+    bundle += `Find the path of any other \`$VARIABLE\` with \`${command} get NAME\` (NAME without the \`$\`). `;
+    bundle += `Register a new file with \`${command} add NAME <project-relative-path> --description "<what the file is>"\`: `;
+    bundle += `if NAME is already registered the command prints its path, and \`--replace\` changes it. Do not read the index files to find a path.\n`;
+    for (const line of renderVariablePaths([...contractTexts, ...loadedTexts], projectNamespace, index)) {
+      bundle += `${line}\n`;
+    }
+    bundle += '\n';
 
     const capabilities = resolveEffectiveCapabilities(flowRef, roleInstanceId);
     const selectedSkills = capabilities.skills

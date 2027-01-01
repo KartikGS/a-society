@@ -49,7 +49,7 @@ The role instance ID (e.g. `owner`, `curator_2`). Used to derive the storage key
 
 ### `transcriptHistory`
 
-The complete conversation history for this role across all nodes it has visited. Stored as `RuntimeMessageParam[]`:
+The history of the role's current conversation. Stored as `RuntimeMessageParam[]`:
 
 ```ts
 type RuntimeMessageParam =
@@ -59,7 +59,7 @@ type RuntimeMessageParam =
   | { role: 'tool_result';         callId: string; toolName: string; content: string; isError: boolean };
 ```
 
-Roles reuse their session as they move from node to node — the history accumulates. This is intentional: when a role reaches meta-analysis, it can reflect on the actual tool calls and decisions it made during the forward pass, not a reconstructed summary.
+By default a role starts a new conversation at each node it enters and for its meta-analysis step: the history, the system prompt, and the agent-mode host conversation are reset, and the feed and compaction archives are kept. With **Start a new conversation for each node** turned off, the session carries across nodes and the history accumulates.
 
 ### `currentNodeContext`
 
@@ -69,10 +69,11 @@ Structure: `{ nodeId: string; exchanges: RuntimeMessageParam[] }`.
 
 ### `systemPrompt`
 
-The context bundle injected as the system prompt. Built once by `ContextInjectionService.buildContextBundle` and stored to avoid re-building on node re-entry or resume. Contains:
+The context bundle injected as the system prompt. Built by `ContextInjectionService.buildContextBundle` when a conversation starts, and stored so a resume does not rebuild it. Contains:
 - Role announcement and record folder path
 - Runtime session contracts (handoff and records protocols)
-- All required readings from the role's `required-readings.yaml`, resolved from the index
+- All required readings from the role's `required-readings.yaml`, resolved through the index
+- The paths command, and the paths of the variables those files use
 
 ### `isActive`
 
@@ -80,7 +81,7 @@ The context bundle injected as the system prompt. Built once by `ContextInjectio
 
 ### `latestContextUsage`
 
-The context window token count from the most recent completed turn. Used by the auto-compaction check to decide whether to compact before the next turn.
+The context window token count from the most recent completed turn. It drives the operator's context meter, and in API mode the auto-compaction check uses it to decide whether to compact before the next turn.
 
 ### `compactionArchives`
 
@@ -124,8 +125,8 @@ The feed is built from `OperatorEvent` emissions as the orchestrator runs. On re
 
 1. **First node entry** — if no session exists, a new `RoleSession` is created with empty `transcriptHistory`. The context bundle is built and stored in `systemPrompt`. The node-entry user message (containing the workflow contract and any required readings) is appended.
 
-2. **Node re-entry** (same role, later node) — the existing session is loaded. The new node-entry message is appended to the existing history, continuing the same conversation.
+2. **Later node** (same role) — by default the session starts a new conversation: an empty history and a rebuilt system prompt, then the node-entry message. With the setting off, the node-entry message is appended to the existing history.
 
 3. **Interrupt and resume** — if a turn was in-flight when the server stopped, `isActive` will be `true` on load and the last message in history will be an `assistant` message. The runtime appends an `INTERRUPTED_TURN_CONTINUATION_MESSAGE` prompt to recover.
 
-4. **Meta-analysis** — the improvement orchestrator continues from the role's existing forward-pass session so the agent can reflect on what it actually did. Only the feedback role (`a-society-feedback`) gets a completely fresh session.
+4. **Meta-analysis** — by default the step starts a new conversation, and its entry message names the role's `feed.json`, so the role can read its earlier turns and ground its findings in them. With the setting off, the step continues the role's forward-pass conversation. The feedback role (`a-society-feedback`) always gets a fresh session.

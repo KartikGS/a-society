@@ -9,12 +9,16 @@
  *     lead's handoff loads the workflow.
  *  3. A non-Owner node's write to workflow.yaml is refused through the gateway, which proves
  *     the gateway passes the writer on to the workflow check.
+ *  4. Corrections extend the flow forward: a reviewer inside a lead's part adds a fix node and a
+ *     recheck node in its own part, which replaces its edge to the AND-join; the Owner adds a fix
+ *     node after its closure node, and a new Owner node closes.
  */
 
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FlowOrchestrator } from '../../src/orchestration/orchestrator.js';
 import * as SessionStore from '../../src/orchestration/store.js';
@@ -24,6 +28,9 @@ import { CURRENT_FLOW_STATE_VERSION } from '../../src/common/types.js';
 import { RecordingOperatorSink } from '../recording-operator-sink.js';
 import { runStoredFlowUntil } from './orchestrator-test-utils.js';
 import { listenOnLocalhost, seedTestModelSettings } from './settings-test-utils.js';
+import { scaffoldFromManifestFile } from '../../src/framework-services/scaffolding-system.js';
+
+const FRAMEWORK_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const projectNamespace = 'parts-project';
 const flowId = 'parts-flow';
@@ -276,5 +283,117 @@ describe('workflow parts (API mode)', { timeout: 20_000 }, () => {
     // The model received the refusal as the write's tool result.
     expect(requestBodies[1]).toContain('cannot be written by this node');
     expect(requestBodies[1]).toContain('only Owner nodes change workflow.yaml');
+  });
+
+  it('lets a reviewer extend its part forward with a fix and a recheck, replacing its edge to the AND-join', async () => {
+    const leadPart = `part:
+  nodes:
+    - id: impl
+      role: impl
+    - id: review
+      role: other
+  edges:
+    - from: lead
+      to: impl
+    - from: impl
+      to: review
+    - from: review
+      to: owner-closure
+`;
+    const reviewPart = `part:
+  nodes:
+    - id: impl-fix
+      role: impl
+      work:
+        - Fix what the review found.
+    - id: review-recheck
+      role: other
+  edges:
+    - from: review
+      to: impl-fix
+    - from: impl-fix
+      to: review-recheck
+    - from: review-recheck
+      to: owner-closure
+`;
+    for (const [name, text] of [['review-findings.md', 'Fix the edge case.'], ['fix-done.md', 'Fixed.'], ['recheck-done.md', 'Rechecked.']]) {
+      fs.writeFileSync(path.join(recordDir, name), text);
+    }
+    replies = [
+      () => ({ toolCall: { name: 'write_file', input: { path: rel('workflow-parts', 'lead.yaml'), content: leadPart } } }),
+      () => ({ text: handoff('impl', rel('brief.md')) }),
+      () => ({ text: handoff('review', rel('impl-done.md')) }),
+      () => ({ toolCall: { name: 'write_file', input: { path: rel('workflow-parts', 'review.yaml'), content: reviewPart } } }),
+      () => ({ text: handoff('impl-fix', rel('review-findings.md')) }),
+      () => ({ text: handoff('review-recheck', rel('fix-done.md')) }),
+      () => ({ text: handoff('owner-closure', rel('recheck-done.md')) }),
+      () => ({ text: PROMPT_HUMAN }),
+    ];
+    const sink = new RecordingOperatorSink();
+
+    await runStoredFlowUntil(new FlowOrchestrator(sink), workspaceRoot, projectNamespace, flowId,
+      () => Boolean(SessionStore.loadFlowRun(ref)?.awaitingHumanNodes['owner-closure']));
+
+    const flow = SessionStore.loadFlowRun(ref)!;
+    expect(flow.completedHandoffs).toEqual(expect.arrayContaining([
+      'impl=>review', 'review=>impl-fix', 'impl-fix=>review-recheck', 'review-recheck=>owner-closure',
+    ]));
+    expect(flow.completedHandoffs).not.toContain('review=>owner-closure');
+
+    const activeNodes = sink.events.flatMap((event) => event.kind === 'role.active' ? [event.nodeId] : []);
+    // The reviewer runs once: after handing off to the fix it owes no edge to owner-closure.
+    expect(activeNodes.filter((nodeId) => nodeId === 'review')).toHaveLength(1);
+    // owner-closure (await-all-inputs) waits for the recheck, not for the reviewer.
+    expect(activeNodes.indexOf('owner-closure')).toBeGreaterThan(activeNodes.indexOf('review-recheck'));
+    // The fix node gets its own work and the reviewer's findings.
+    const fixHistory = JSON.stringify(SessionStore.loadRoleSession('impl', ref)!.transcriptHistory);
+    expect(fixHistory).toContain('Fix what the review found.');
+    expect(fixHistory).toContain('Fix the edge case.');
+  });
+
+  it('lets the Owner extend the flow after its closure node, and a new Owner node closes', async () => {
+    // Closure runs the a-docs health checks, which need the framework manifest and a scaffolded project.
+    const frameworkLink = path.join(workspaceRoot, 'a-society');
+    fs.symlinkSync(FRAMEWORK_ROOT, frameworkLink, 'dir');
+    const scaffold = scaffoldFromManifestFile(
+      path.join(workspaceRoot, projectNamespace), projectNamespace, frameworkLink,
+      path.join(frameworkLink, 'runtime', 'contracts', 'a-docs-manifest.yaml'),
+    );
+    expect(scaffold.failed).toEqual([]);
+    fs.writeFileSync(path.join(workspaceRoot, projectNamespace, 'a-docs', 'a-society-version.md'), '---\na_society_version: "0.3.0"\n---\n');
+    fs.writeFileSync(path.join(recordDir, 'fix-done.md'), 'Fixed.');
+    fs.mkdirSync(path.join(recordDir, 'workflow-parts'), { recursive: true });
+    fs.writeFileSync(path.join(recordDir, 'workflow-parts', 'lead.yaml'), LEAD_PART);
+    await SessionStore.updateFlowRun((flow) => {
+      flow.runningNodes = ['owner-closure'];
+      flow.completedHandoffs = ['owner-intake=>lead', 'owner-intake=>other', 'other=>owner-closure', 'lead=>impl', 'impl=>owner-closure'];
+      flow.visitedNodeIds = ['owner-intake', 'other', 'lead', 'impl'];
+    }, ref);
+    const extended = FRAME.replace('  edges:\n', `    - id: lead-fix
+      role: lead
+    - id: owner-final
+      role: owner
+  edges:
+    - from: owner-closure
+      to: lead-fix
+    - from: lead-fix
+      to: owner-final
+`);
+    fs.writeFileSync(path.join(recordDir, 'closure-findings.md'), 'One residual to fix.');
+    replies = [
+      () => ({ toolCall: { name: 'write_file', input: { path: rel('workflow.yaml'), content: extended } } }),
+      () => ({ text: handoff('lead-fix', rel('closure-findings.md')) }),
+      () => ({ text: handoff('owner-final', rel('fix-done.md')) }),
+      () => ({ text: 'Closed.\n```handoff\ntype: forward-pass-closed\n```' }),
+    ];
+    const sink = new RecordingOperatorSink();
+
+    await runStoredFlowUntil(new FlowOrchestrator(sink), workspaceRoot, projectNamespace, flowId,
+      () => SessionStore.loadFlowRun(ref)?.status === 'awaiting_improvement_choice');
+
+    const flow = SessionStore.loadFlowRun(ref)!;
+    expect(flow.completedHandoffs).toEqual(expect.arrayContaining(['owner-closure=>lead-fix', 'lead-fix=>owner-final']));
+    const activeNodes = sink.events.flatMap((event) => event.kind === 'role.active' ? [event.nodeId] : []);
+    expect(activeNodes).toEqual(['owner-closure', 'lead-fix', 'owner-final']);
   });
 });

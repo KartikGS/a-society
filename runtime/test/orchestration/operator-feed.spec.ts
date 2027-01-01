@@ -671,6 +671,7 @@ describe('operator-feed', () => {
       kind: 'usage.turn_summary',
       role: 'curator',
       contextUsage: 68,
+      systemPromptBytes: expect.any(Number),
     });
     expect(SessionStore.loadRoleSession('curator', ref)?.latestContextUsage).toBe(68);
   });

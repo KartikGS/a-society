@@ -22,7 +22,7 @@ const CLAUDE = {
 };
 
 function response(settings: Partial<AgentModeResponse['settings']> = {}): AgentModeResponse {
-  return { settings: { mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent', ...settings }, hosts: [CLAUDE] };
+  return { settings: { mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent', newConversationPerNode: true, ...settings }, hosts: [CLAUDE] };
 }
 
 function probe(overrides: Partial<HostProbeSummary> = {}): HostProbeSummary {
@@ -77,7 +77,7 @@ describe('AgentModePanel', () => {
     expect(screen.getByText('claude.ai, pro plan')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save Agent Mode' }));
-    expect(saveAgentMode).toHaveBeenCalledWith({ mode: 'host', hostAgentId: 'claude-code', executablePath: null, permissionMode: 'consent' });
+    expect(saveAgentMode).toHaveBeenCalledWith({ mode: 'host', hostAgentId: 'claude-code', executablePath: null, permissionMode: 'consent', newConversationPerNode: true });
     await waitFor(() => expect(handlers.onSaved).toHaveBeenCalled());
     expect(handlers.onSuccess).toHaveBeenCalledWith('New flows will run on Claude Code.');
   });
@@ -124,6 +124,6 @@ describe('AgentModePanel', () => {
     expect(screen.getByRole('note')).toHaveTextContent('may edit files outside the project');
 
     await user.click(screen.getByRole('button', { name: 'Save Agent Mode' }));
-    expect(saveAgentMode).toHaveBeenCalledWith({ mode: 'host', hostAgentId: 'claude-code', executablePath: null, permissionMode: 'auto' });
+    expect(saveAgentMode).toHaveBeenCalledWith({ mode: 'host', hostAgentId: 'claude-code', executablePath: null, permissionMode: 'auto', newConversationPerNode: true });
   });
 });

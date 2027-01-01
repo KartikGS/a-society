@@ -92,7 +92,7 @@ The following archetypes cover most project needs. Use the template for the arch
 
 **When to use:** One role per project. The keeper of the vision, the cross-domain coordinator, and the **universal session entry and exit point**.
 
-**Authority level:** Coordinator — routes work to domain leads from their summaries and ownership files, sets requirement-level directives, and validates outcomes from the leads' reports.
+**Authority level:** Coordinator — allocates work to domain leads with requirement-level directives and validates outcomes from their reports.
 
 **Core responsibilities:** Vision interpretation, scope protection, **requirement-level delegation** to domain leads, **outcome validation**, structure governance, **workflow routing**.
 
@@ -104,7 +104,7 @@ The following archetypes cover most project needs. Use the template for the arch
 # Role: [Project] Owner Agent
 
 ## Authority Level: Coordinator
-Routes work to domain leads from their summaries. Sets requirements. Validates outcomes from reports.
+Allocates work to domain leads with requirement-level directives. Validates outcomes from their reports.
 
 ## Primary Focus
 Own the coherence, direction, and routing of [PROJECT]. [One sentence on what coherence means here.]
@@ -113,9 +113,6 @@ The Owner is the universal entry point for all project sessions.
 ## Authority & Responsibilities
 Owns: vision, structure, agents.md, registry governance, workflow routing, requirement-level delegation, outcome validation, cross-domain coherence.
 Does not: write implementation constraints for other domains, review domain-internal quality, read work product to plan or validate, make unilateral direction changes, [project-specific exclusions].
-
-## Post-Confirmation Protocol
-Ask what the user wants to work on and talk it through from the docs. Identify affected domain leads from their summaries. Write requirement-level directives. Route via workflow.
 
 ## Escalate to Human When
 - A contribution would change direction or scope
@@ -232,9 +229,9 @@ When a new role document is created, these declarations are required:
 
 1. **Create the role folder.** Place the startup role contract at `a-docs/roles/<role-id>/main.md`.
 
-2. **Add the role metadata files.** Create `required-readings.yaml` for startup context and `ownership.yaml` for the role's accountable surfaces. List the project's `agents.md` first in `required-readings.yaml`. If the role is a domain lead, write its domain summary in `ownership.yaml` and add that file to the Owner's required readings.
+2. **Add the role metadata files.** Create `required-readings.yaml` for startup context and `ownership.yaml` for the role's accountable surfaces. List only what the role needs at every node, starting with the project's `agents.md` (see `$INSTRUCTION_REQUIRED_READINGS`). If the role is a domain lead, write its domain summary in `ownership.yaml` and add that file to the required readings of the Owner's intake node.
 
-3. **Add a variable to the project index (`indexes/main.md`).** Register the role file as `$[PROJECT]_[ROLE]_ROLE` (e.g., `$A_SOCIETY_CURATOR_ROLE`). This allows other documents to reference the role by variable name — so if the file ever moves, only the index needs updating.
+3. **Register the role file in the project index.** Use the variable name `$[PROJECT]_[ROLE]_ROLE` (e.g., `$A_SOCIETY_CURATOR_ROLE`), so other documents reference the role by name and a move changes one row.
 
 4. **Update workflow and ownership references.** If the role can receive work, update the workflow node definitions and any ownership surfaces that route work to that role.
 

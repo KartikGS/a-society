@@ -89,11 +89,17 @@ Agent mode runs each role turn on a coding agent installed on your machine inste
 - **Check agent** runs again before every turn, because the CLI updates itself. A turn on an unsupported version is refused, and the message names the supported range.
 - The backend is fixed per flow when the flow is created. Changing the setting affects new flows only.
 - Each role runs on a model and effort level chosen for it: `Opus`, `Sonnet`, `Haiku`, or `Fable`, with effort `low` to `max`, or `Host default` for either.
-- The agent manages its own skills, MCP servers, web search, and context compaction. The runtime's Skills and MCP settings, and its compaction, apply to API flows only.
+- The agent manages its own skills, MCP servers, web search, and automatic compaction. The runtime's Skills and MCP settings, and its automatic compaction, apply to API flows only. **Compact** in the chat runs Claude Code's `/compact` on that role's conversation.
 - The runtime still owns the workflow, handoffs and their validation, records, closure, the backward pass, and feedback.
-- The composer footer shows the agent's plan usage (5-hour and 7-day windows).
+- The composer footer shows the agent's plan usage (5-hour and 7-day windows). The context ring measures the role's context against the point where Claude Code compacts on its own, 400,000 tokens unless `CLAUDE_CODE_AUTO_COMPACT_WINDOW` is set.
 
 Details: [INVOCATION.md — Agent Mode](https://github.com/KartikGS/a-society/blob/main/runtime/INVOCATION.md#agent-mode).
+
+### One conversation per node
+
+By default each role starts a new conversation at every node and for its backward-pass step. It begins with only its role's required readings and that node's instructions and inputs, and reads earlier work from the record, so no turn re-sends the whole flow's history. The chat still shows the role's full feed. To keep one conversation per role for the whole flow instead, turn off **Start a new conversation for each node** under **Agent mode**; the setting applies to API and agent-mode flows from each role's next node.
+
+The context ring's tooltip also shows the role's startup context: the size of its system prompt, in KB and estimated tokens. Details: [INVOCATION.md — Role conversation per node](https://github.com/KartikGS/a-society/blob/main/runtime/INVOCATION.md#role-conversation-per-node).
 
 ### Project settings
 

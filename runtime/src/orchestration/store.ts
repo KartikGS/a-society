@@ -20,7 +20,7 @@ function getRoleTranscriptPath(ref: FlowRef, roleKey: string): string {
   return path.join(getRoleDir(ref, roleKey), 'transcript.json');
 }
 
-function getRoleFeedPath(ref: FlowRef, roleKey: string): string {
+export function getRoleFeedPath(ref: FlowRef, roleKey: string): string {
   return path.join(getRoleDir(ref, roleKey), 'feed.json');
 }
 

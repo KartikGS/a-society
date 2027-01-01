@@ -269,3 +269,25 @@ describe('ChatInterface document links', () => {
     expect(screen.queryByRole('button', { name: 'Open closure artifact' })).not.toBeInTheDocument();
   });
 });
+
+describe('ChatInterface context meter', () => {
+  it('shows the coding agent window, the startup context size, and compacts on click', () => {
+    const onCompactContext = vi.fn();
+    render(
+      <ChatInterface
+        {...baseProps()}
+        contextWindow={400_000}
+        contextWindowLabel="until the coding agent compacts"
+        latestContextUsage={100_000}
+        systemPromptBytes={88_000}
+        onCompactContext={onCompactContext}
+      />
+    );
+
+    expect(screen.getByText('25%')).toBeInTheDocument();
+    expect(document.querySelector('.context-ring-tooltip')?.textContent).toContain(`${(100_000).toLocaleString()} / ${(400_000).toLocaleString()} tokens until the coding agent compacts`);
+    expect(screen.getByText(`Startup context: 86 KB, about ${(22_000).toLocaleString()} tokens`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Compact context' }));
+    expect(onCompactContext).toHaveBeenCalledOnce();
+  });
+});

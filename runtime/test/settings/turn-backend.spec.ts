@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe('agent mode settings', () => {
   it('defaults to API mode and pins new flows to it', () => {
-    expect(getAgentModeSettings()).toEqual({ mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent' });
+    expect(getAgentModeSettings()).toEqual({ mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent', newConversationPerNode: true });
     expect(currentTurnBackend()).toEqual({ kind: 'api' });
   });
 
@@ -46,7 +46,7 @@ describe('agent mode settings', () => {
   it('falls back to API mode for an unknown host or malformed settings', () => {
     fs.mkdirSync(path.join(tmpDir, '.a-society'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, '.a-society', 'settings.json'), JSON.stringify({ agentMode: { mode: 'host', hostAgentId: 'codex', executablePath: '  ' } }));
-    expect(getAgentModeSettings()).toEqual({ mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent' });
+    expect(getAgentModeSettings()).toEqual({ mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent', newConversationPerNode: true });
   });
 
   it('treats flows without a pinned backend as API flows', () => {

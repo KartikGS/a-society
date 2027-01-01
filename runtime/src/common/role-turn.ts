@@ -35,9 +35,9 @@ function applyOutputLimitRepair(error: HandoffParseError, finishReason: string):
   error.message = error.details.operatorSummary;
 }
 
-export function emitUsage(renderer: OperatorRenderSink | undefined, contextUsage: number | undefined, role?: string): void {
-  if (!renderer) return;
-  renderer.emit({ kind: 'usage.turn_summary', role, contextUsage });
+/** Bytes of the runtime-built startup context the role's conversation began with. */
+export function systemPromptBytes(session: RoleSession | null | undefined): number | undefined {
+  return session?.systemPrompt ? Buffer.byteLength(session.systemPrompt, 'utf8') : undefined;
 }
 
 export function recordRoleTurnUsage(
@@ -49,7 +49,7 @@ export function recordRoleTurnUsage(
   if (contextUsage !== undefined) {
     session.latestContextUsage = contextUsage;
   }
-  emitUsage(renderer, contextUsage, role);
+  renderer?.emit({ kind: 'usage.turn_summary', role, contextUsage, systemPromptBytes: systemPromptBytes(session) });
 }
 
 type SessionTurnResult = {

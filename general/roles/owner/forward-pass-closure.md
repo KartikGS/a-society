@@ -8,7 +8,7 @@ Each lead's report accounts for the touched surfaces in its domain — updated, 
 
 Review and closure often surface residuals: a stale sentence, a mismatched label, a small gap next to the flow's own edits. Decide for each one whether to fix it now or queue it.
 
-- **Fix in-flow.** When a residual is small, clearly scoped, and sits in a surface the flow already touched, route it back to the owning role before closure. Do not file it as a Next Priorities item.
+- **Fix in-flow.** When a residual is small, clearly scoped, and sits in a surface the flow already touched, add a fix node for the owning lead after the closure node, followed by a new Owner closure node. Do not file it as a Next Priorities item.
 - **Queue as Next Priorities** only when the residual needs its own design, falls outside the flow's touched surfaces, or the human explicitly chooses to defer it.
 
 The human may always choose to defer a residual, even one that qualifies for an in-flow fix. Offer the in-flow fix as the default; do not block closure on it against the human's choice.

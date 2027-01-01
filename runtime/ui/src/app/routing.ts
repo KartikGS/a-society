@@ -2,18 +2,11 @@ import type { FlowRef } from '../../../shared/types.js';
 
 export function parseUrlFlowRef(): FlowRef | null {
   const pathMatch = window.location.pathname.match(/^\/projects\/([^/]+)\/flows\/([^/]+)$/);
-  if (pathMatch) {
-    return {
-      projectNamespace: decodeURIComponent(pathMatch[1]),
-      flowId: decodeURIComponent(pathMatch[2]),
-    };
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const projectNamespace = params.get('project');
-  const flowId = params.get('flow');
-  if (!projectNamespace || !flowId) return null;
-  return { projectNamespace, flowId };
+  if (!pathMatch) return null;
+  return {
+    projectNamespace: decodeURIComponent(pathMatch[1]),
+    flowId: decodeURIComponent(pathMatch[2]),
+  };
 }
 
 export function writeUrlFlowRef(ref: FlowRef | null): void {
@@ -23,7 +16,5 @@ export function writeUrlFlowRef(ref: FlowRef | null): void {
   } else {
     url.pathname = '/';
   }
-  url.searchParams.delete('project');
-  url.searchParams.delete('flow');
   window.history.replaceState({}, '', url);
 }

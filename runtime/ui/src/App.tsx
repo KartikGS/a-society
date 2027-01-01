@@ -256,6 +256,7 @@ export function App() {
     composerValue,
     latestContextUsage,
     viewedRoleContextWindow,
+    viewedRoleSystemPromptBytes,
     isHostFlow,
     isHostAutoPermissions,
     viewedRoleHostUsage,
@@ -715,8 +716,10 @@ export function App() {
                     onConsentModeChange={handleConsentModeChange}
                     onCompactContext={viewedRole ? handleCompactContext : undefined}
                     isCompactingContext={isViewedRoleCompacting}
-                    contextWindow={isHostFlow ? null : viewedRoleContextWindow ?? contextWindow}
+                    contextWindow={isHostFlow ? viewedRoleContextWindow : viewedRoleContextWindow ?? contextWindow}
                     latestContextUsage={latestContextUsage}
+                    systemPromptBytes={viewedRoleSystemPromptBytes}
+                    contextWindowLabel={isHostFlow ? 'until the coding agent compacts' : null}
                     hostUsage={isHostFlow ? viewedRoleHostUsage : null}
                   />
                 </ErrorBoundary>

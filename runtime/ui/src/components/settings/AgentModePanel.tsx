@@ -119,6 +119,7 @@ export function AgentModePanel({ onSaved, onError, onSuccess }: AgentModePanelPr
         hostAgentId: form.mode === 'host' ? hostId : form.hostAgentId,
         executablePath: form.executablePath,
         permissionMode: form.permissionMode,
+        newConversationPerNode: form.newConversationPerNode,
       });
       setForm(response.settings);
       onSaved();
@@ -246,6 +247,23 @@ export function AgentModePanel({ onSaved, onError, onSuccess }: AgentModePanelPr
           )}
 
           <p className="tool-settings-note">Applies to new flows. Existing flows keep the backend they started with.</p>
+        </section>
+
+        <section className="tool-settings-card">
+          <label className="form-checkbox-label">
+            <input
+              type="checkbox"
+              checked={form.newConversationPerNode}
+              onChange={(event) => update({ newConversationPerNode: event.target.checked })}
+            />
+            Start a new conversation for each node
+          </label>
+          <p className="tool-settings-note">
+            A role then starts each node and backward-pass step with only its required readings and that step&apos;s
+            inputs, and it reads earlier work from the record. Turn this off to keep one conversation per role for the
+            whole flow, at the cost of re-sending that history on every turn. Applies from each role&apos;s next node,
+            in every flow.
+          </p>
         </section>
 
         <div className="form-actions">

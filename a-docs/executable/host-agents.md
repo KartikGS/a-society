@@ -14,7 +14,7 @@ A host is supportable only if it can do all of the following without a TTY:
 |---|---|---|
 | R1 | Run one turn non-interactively and exit | One turn per role activation, driven by the orchestrator |
 | R2 | Return the final assistant text in machine-readable output | Handoff parsing (`HandoffInterpreter.parse`) |
-| R3 | Resume a conversation by id | Role continuity across nodes, human replies, repair messages, backward pass |
+| R3 | Resume a conversation by id | Human replies and repair messages within a node, and role continuity across nodes when the operator keeps one conversation per role |
 | R4 | Accept role context larger than one command-line argument | Context bundles reach ~106 KiB (A-Society Owner); Linux caps one argument at 128 KiB |
 | R5 | Report failure distinctly from success (exit code or result flag) | Error mapping to parked or failed turns |
 | R6 | Stop cleanly on SIGTERM, leaving the conversation resumable | Operator stop |
@@ -35,6 +35,8 @@ A host is supportable only if it can do all of the following without a TTY:
 | Extra writable directories | Work only inside the working directory |
 | Live event stream (text, tool calls) | Feed shows only the final reply |
 | Usage and rate-limit reporting | No usage indicator |
+| Compaction on request | The Compact action reports that the host cannot compact |
+| Auto-compaction window | The context meter has no limit to measure against |
 | Auth-source reporting | Settings cannot warn about billing source |
 
 ---
@@ -59,6 +61,7 @@ A host is supportable only if it can do all of the following without a TTY:
 | Live events | `assistant`, `user` (tool results), `system` events | `item.started` / `item.completed` |
 | Text deltas | `--include-partial-messages` adds `stream_event` lines wrapping raw API stream events (`content_block_start`, `content_block_delta` with `text_delta`); whole `assistant` messages are still emitted, one per completed block, after its deltas; main session only (docs 2026-11-01, envelope not yet probed live) | None (whole items only) |
 | Usage / limits | `result.usage`, `total_cost_usd`, and a `rate_limit_event` with five-hour and seven-day utilization | `turn.completed.usage` |
+| Compaction | `/compact` on stdin to `claude -p --resume <id>` (verified on 2.1.352); success emits a `system` `compact_boundary` event whose `compact_metadata` carries the size after compaction, and failure a `system` `status` event with `compact_result: "failed"`. Headless runs auto-compact at 400,000 tokens on 1M-context models; `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (at least 100,000) overrides it. 2.1.330 and 2.1.332 predate that window: a flow on them reached 591K tokens without compacting | Not verified |
 | Auth source | `system/init.apiKeySource` (`none` = subscription login); `claude auth status --json` (`authMethod`, `subscriptionType`) | `codex login status` (e.g. "Logged in using ChatGPT") |
 | R8 version | `claude --version` | `codex --version` |
 | Session storage | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`; deleted after `cleanupPeriodDays` | `$CODEX_HOME` (`~/.codex/sessions`); `--ephemeral` disables |
@@ -72,7 +75,7 @@ Both hosts meet the required core on paper. Only Claude Code is verified end to 
 - **Auth precedence (Claude Code).** If `ANTHROPIC_API_KEY` is set, Claude Code uses it instead of the subscription login, and headless runs always use it. The adapter does not strip or set credentials (A-Society never handles host auth); it reports the detected auth source so the operator is not surprised by API billing.
 - **Variadic flags (Claude Code).** `--add-dir`, `--allowedTools` and similar flags consume following arguments, so the prompt goes on stdin, never as a trailing argument.
 - **Context by file only.** Bundles go by file (`--append-system-prompt-file`, `model_instructions_file`), never as an argument.
-- **Host read-only allowlists.** In `acceptEdits`, Claude Code runs filesystem commands inside the working directories (e.g. `touch`, `date`) without asking; network and other commands are denied. A-Society's own command allowlist does not apply in agent mode.
+- **Host read-only allowlists.** In `acceptEdits`, Claude Code runs filesystem commands inside the working directories (e.g. `touch`, `date`) without asking; network and other commands are denied. A-Society's own command allowlist does not apply in agent mode; the runtime adds one allow rule, for its paths `get` command.
 - **Reads outside working dirs are denied** under `--permission-prompts none` unless added with `--add-dir` or allowed by a rule.
 - **Bash rules match per piece (Claude Code, verified on 2.1.316).** A compound command is split on `;`, `&&`, `||` and `|`, and each piece must match an allow rule on its own. Descriptor redirects (`2>&1`, `>/dev/null`) are ignored when matching; quoting is not normalized. A single `Bash(<whole command>)` rule therefore approves only commands that need no splitting or stripping. Adapters grant a command as the whole rule plus one rule per piece.
 - **Auto mode runs headless (Claude Code, verified on 2.1.316).** `--permission-mode auto --permission-prompts none` needs no opt-in. Its classifier uses the `autoMode` rules from user settings (`claude auto-mode config`: allow, soft-deny, hard-deny). In a probe it allowed a write outside the working directory, `rm -rf` of a local folder, `curl` to the network, and a `git push --force` with no remote, reporting no permission denials. Auto mode is offered as an operator choice, not as a mapping of an A-Society permission level.

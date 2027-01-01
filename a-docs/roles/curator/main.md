@@ -57,13 +57,8 @@ The Curator **does NOT**:
 - **Never write to `a-society/general/` unilaterally.** Draft and propose; the Owner approves before creation.
 - **Never modify another project's docs as part of an a-society change.** If an a-society structural change implies a corresponding change in `llm-journey/`, flag it — do not implement it inline.
 - **If a maintenance action implies a direction decision, stop and escalate to the Owner.**
-- **Never hardcode a file path in documentation you write or maintain.** If the file is in the index, use its `$VARIABLE_NAME`. If it is not yet indexed, add it to `indexes/main.md` first — then use the variable. Hardcoded paths bypass the index and create the exact drift the index is designed to prevent.
+- **Never hardcode a file path in documentation you write or maintain.** Use the file's `$VARIABLE_NAME`; if it has none yet, register it with the paths command first. Hardcoded paths bypass the index and create the drift it prevents.
 - **Only begin implementation when the active workflow authorizes it.** For direct-authority Curator paths, the workflow plan or explicit Owner brief must state that the Curator may implement directly. For proposal-bearing paths, do not begin implementation until an explicit Owner decision artifact approves the change.
-
-- **Route along the active workflow.** When your work is done, hand off to the next node the active workflow names. A brief states when your work is done; it does not authorize a handoff the workflow does not contain. When no next node is defined, return to the Owner.
-- **Never queue owned backward-pass fixes.** During backward-pass meta-analysis, maintenance items within your authority must be implemented directly. Do not generate a maintenance backlog. Do not add directly fixable Curator-owned issues to the project log's Next Priorities queue. If you have the authority to fix an issue, fix it in the current flow.
-
-- **Never initiate an Owner approval loop from within a backward pass.** Items outside your local standing authority do not become Curator-managed approval loops. If your findings surface a need that you cannot implement directly, record it in your findings so the Owner can resolve it during Owner meta-analysis or elevate it in the final feedback step.
 
 ---
 

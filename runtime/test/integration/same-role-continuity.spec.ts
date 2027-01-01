@@ -5,7 +5,8 @@
  * Covers:
  *
  *  1. Same-node prompt-human resume preserves the existing role-scoped transcript
- *  2. Later same-role node reuses the same role-scoped session and appends a node-transition packet
+ *  2. Later same-role node starts a new conversation by default; with one conversation per
+ *     flow it reuses the role-scoped session and appends a node-transition packet
  *  3. Reopened same-role node keeps the prior role-scoped session and appends a reopen packet
  *  4. Separate role instances with the same base role use separate sessions
  *  5. Same-role-instance runnable nodes are serialized by the scheduler
@@ -27,6 +28,7 @@ import { clearWorkspaceRoot, setWorkspaceRoot } from '../../src/common/workspace
 import { getFlowRecordDir } from '../../src/orchestration/state-paths.js';
 
 import { CURRENT_FLOW_STATE_VERSION } from '../../src/common/types.js';
+import { updateAgentModeSettings } from '../../src/settings/settings-store.js';
 // ---- Harness setup ----
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'a-society-same-role-'));
@@ -133,6 +135,16 @@ function seedRecordFixtures() {
 
 seedRecordFixtures();
 seedTestModelSettings(settingsDir, { providerBaseUrl: 'http://127.0.0.1:1/v1' });
+
+/** Runs `body` with one conversation per role for the whole flow, then restores the default. */
+async function withOneConversationPerFlow(body: () => Promise<void>): Promise<void> {
+  updateAgentModeSettings({ newConversationPerNode: false });
+  try {
+    await body();
+  } finally {
+    updateAgentModeSettings({ newConversationPerNode: true });
+  }
+}
 
 function resetState() {
   fs.rmSync(stateDir, { recursive: true, force: true });
@@ -496,7 +508,7 @@ it('Context bundle uses RUNTIME-LOADED framing, not MANDATORY CONTEXT LOADING', 
     ).toBeTruthy();
   });
 
-  it('Orchestrator: later same-role node reuses role-scoped session and appends transition packet', async () => {
+  it('Orchestrator: with one conversation per flow, a later same-role node reuses the session and appends a transition packet', () => withOneConversationPerFlow(async () => {
     resetState();
 
     SessionStore.saveRoleSession({
@@ -554,6 +566,68 @@ it('Context bundle uses RUNTIME-LOADED framing, not MANDATORY CONTEXT LOADING', 
     expect(transitionMessage.content.includes('From predecessor ta:')).toBeTruthy();
     expect(transitionMessage.content.includes('TA design content.')).toBeTruthy();
     expect(session!.currentNodeId).toBe('owner-gate');
+  }));
+
+  it('Orchestrator: a later same-role node starts a new conversation by default', async () => {
+    resetState();
+
+    SessionStore.saveRoleSession({
+      roleName: 'owner',
+      logicalSessionId: ownerSessionId(),
+      transcriptHistory: [
+        { role: 'user', content: 'owner-intake entry message' },
+        { role: 'assistant', content: 'Owner intake discussion' }
+      ],
+      isActive: false,
+      currentNodeId: 'owner-intake',
+      systemPrompt: 'Stale owner bundle.',
+      latestContextUsage: 120_000,
+    }, flowRef());
+
+    const flowRun = makeFlowRun({
+      runningNodes: ['owner-gate'],
+      awaitingHumanNodes: {},
+      pendingHumanInputs: {},
+      pendingHandoffApprovals: {},
+      visitedNodeIds: ['owner-intake', 'ta'],
+      completedHandoffs: ['owner-intake=>ta', 'ta=>owner-gate'],
+      receivingHandoff: {
+        'ta=>owner-gate': [taArtifactRel]
+      },
+      historyHandoff: {
+        'owner-intake=>ta': [ownerArtifact1Rel],
+        'ta=>owner-gate': [taArtifactRel]
+      },
+      awaitingHandoff: []
+    });
+    SessionStore.saveFlowRun(flowRun);
+
+    const seenHistories: RuntimeMessageParam[][] = [];
+    const unpatch = patchLLM(new MockProvider([
+      (messages) => {
+        seenHistories.push([...messages]);
+        return { type: 'text', text: 'Need clarification. ```handoff\ntype: prompt-human\n```' };
+      }
+    ]));
+
+    const orchestrator = new FlowOrchestrator(new RecordingOperatorSink());
+    try {
+      await runStoredFlowUntil(orchestrator, flowRun.flowId, () =>
+        !!SessionStore.loadFlowRun(flowRef())?.awaitingHumanNodes['owner-gate']
+      );
+    } finally {
+      unpatch();
+    }
+
+    const session = SessionStore.loadRoleSession('owner', flowRef())!;
+    const first = session.transcriptHistory[0] as { role: string; content: string };
+    expect(first.role).toBe('user');
+    expect(first.content).toContain('Node owner-gate started at:');
+    expect(first.content).toContain('TA design content.');
+    expect((session.transcriptHistory as Array<{ content: string }>).some((m) => m.content === 'owner-intake entry message')).toBe(false);
+    expect(seenHistories[0]?.some((m) => 'content' in m && m.content === 'Owner intake discussion')).toBe(false);
+    expect(session.systemPrompt).not.toBe('Stale owner bundle.');
+    expect(session.currentNodeId).toBe('owner-gate');
   });
 
   it('Orchestrator: reopened same-role node keeps prior session and appends reopened packet', async () => {
@@ -714,7 +788,7 @@ it('Context bundle uses RUNTIME-LOADED framing, not MANDATORY CONTEXT LOADING', 
     expect(reopenedMessage.content.includes('Reviewer requests revision to the Owner brief.')).toBeTruthy();
   });
 
-  it('Orchestrator: backward re-entry to an earlier node is framed as reopened even after the role visited another node', async () => {
+  it('Orchestrator: with one conversation per flow, backward re-entry to an earlier node is framed as reopened after the role visited another node', () => withOneConversationPerFlow(async () => {
     resetState();
 
     SessionStore.saveRoleSession({
@@ -776,6 +850,60 @@ it('Context bundle uses RUNTIME-LOADED framing, not MANDATORY CONTEXT LOADING', 
       sink.events.some(event => event.kind === 'role.active' && event.nodeId === 'owner-intake'),
       'backward re-entry should emit a fresh role.active activation'
     ).toBeTruthy();
+  }));
+
+  it('Orchestrator: backward re-entry after another node starts a new conversation that carries the node instructions', async () => {
+    resetState();
+    fs.writeFileSync(path.join(recordDir, 'workflow.yaml'), firstVisitContextWorkflow);
+
+    SessionStore.saveRoleSession({
+      roleName: 'owner',
+      logicalSessionId: ownerSessionId(),
+      transcriptHistory: [
+        { role: 'user', content: 'owner-intake entry message' },
+        { role: 'assistant', content: 'Owner moved on to a later node.' }
+      ],
+      isActive: false,
+      currentNodeId: 'owner-gate'
+    }, flowRef());
+
+    const flowRun = makeFlowRun({
+      runningNodes: ['owner-intake'],
+      awaitingHumanNodes: {},
+      pendingHumanInputs: {},
+      pendingHandoffApprovals: {},
+      visitedNodeIds: ['owner-intake', 'owner-gate'],
+      receivingHandoff: {
+        'ta=>owner-intake': [reviewFeedbackArtifactRel]
+      },
+      historyHandoff: {
+        'owner-intake=>ta': [ownerArtifact1Rel],
+        'ta=>owner-intake': [reviewFeedbackArtifactRel]
+      },
+      awaitingHandoff: []
+    });
+    SessionStore.saveFlowRun(flowRun);
+
+    const unpatch = patchLLM(new MockProvider([
+      { type: 'text', text: 'Need clarification. ```handoff\ntype: prompt-human\n```' }
+    ]));
+
+    const orchestrator = new FlowOrchestrator(new RecordingOperatorSink());
+    try {
+      await runStoredFlowUntil(orchestrator, flowRun.flowId, () =>
+        !!SessionStore.loadFlowRun(flowRef())?.awaitingHumanNodes['owner-intake']
+      );
+    } finally {
+      unpatch();
+    }
+
+    const session = SessionStore.loadRoleSession('owner', flowRef())!;
+    const first = session.transcriptHistory[0] as { role: string; content: string };
+    expect(first.content).toContain('Node owner-intake started at:');
+    expect(first.content).toContain('Node-specific instructions for node owner-intake:');
+    expect(first.content).toContain('Node-only required reading content.');
+    expect(first.content).toContain('From successor ta (please take necessary action so the successor can complete its work):');
+    expect((session.transcriptHistory as Array<{ content: string }>).some((m) => m.content === 'Owner moved on to a later node.')).toBe(false);
   });
 
   it('Orchestrator: role instances with the same base role use separate sessions', async () => {

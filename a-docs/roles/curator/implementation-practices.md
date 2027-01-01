@@ -1,56 +1,35 @@
-# Curator Implementation Practices
+# Curator Work Practices
+
+These practices apply to all Curator work: proposals, implementation, and registration.
 
 ## Scope Routing
 
-**general/ change type determines path.** Not all `general/` changes require an Owner proposal. Route based on change type, not surface name:
+**The kind of `general/` change decides the path.**
 
-- **Clarifications, precision fixes, worked examples, vocabulary alignment within existing structure** — implement directly. These are within Curator direct authority.
-- **New scope additions** — new instruction types, new role templates, new structural categories, or any change that expands what `general/` promises to adopting projects — require an Owner proposal before implementation.
+- **Clarifications, precision fixes, worked examples, and vocabulary alignment within existing structure:** implement directly, within Curator authority.
+- **New scope:** new instruction types, role templates, structural categories, or any change that expands what `general/` promises to adopting projects. These need an Owner proposal first.
 
-When in doubt about classification, propose rather than implement.
+When in doubt, propose rather than implement.
 
-**Two-tier `general/` model.** Per the Portability Constraint in `$A_SOCIETY_ARCHITECTURE` and the placement tests in `$A_SOCIETY_STRUCTURE`, `general/` is partitioned into a universal layer (the `general/` root and its non-`project-types/` sub-folders) and a category layer (`general/project-types/<type>/`). The change-type rules above apply at both tiers. One additional gate applies at the category layer: **creating a new `general/project-types/<type>/` category folder is a scope decision and requires explicit Owner approval before any content is placed under it.** Adding content to an already-approved category follows the same change-type rules — clarifications and precision fixes within direct Curator authority, new scope additions within that category requiring an Owner proposal. Do not create a category folder as part of an implementation pass; route the category creation as a separate Owner-approval step before proposing the content placement.
+**Two-tier `general/` model.** Per the Portability Constraint in `$A_SOCIETY_ARCHITECTURE` and the placement tests in `$A_SOCIETY_STRUCTURE`, `general/` has a universal layer (the `general/` root and its sub-folders other than `project-types/`) and a category layer (`general/project-types/<type>/`). The rules above apply at both. Creating a new `general/project-types/<type>/` folder is a scope decision: it needs its own Owner approval before content is proposed for it.
 
----
+## Proposals
 
-## Standing Checks
+- **Classify the placement.** State whether the addition belongs in the universal layer (it applies unchanged to a writing, a legal, and a software project) or a category layer (it applies unchanged across one named category), using the placement tests in `$A_SOCIETY_STRUCTURE`. A proposal that defaults to the universal layer without the test is incomplete.
+- **Check the brief's claims.** When a brief says something about a source document's current state, re-read that document and confirm it. Note any discrepancy in the proposal.
+- **Keep behavioral properties consistent.** Proposed wording must not combine contradictory ordering, mutability, or timing rules.
+- **Match the target's rendering.** For code fences, tables, or lists going into an existing document, follow the adjacent examples in that document, not the brief's formatting.
 
-**Cross-layer consistency.** When working on a file in `a-society/general/instructions/`, verify that the corresponding A-Society `a-docs/` artifact aligns with any change made — and vice versa. When cross-layer drift is found, apply the following rule based on scope:
-- **Within current brief's scope:** Update both layers in the same flow — your own surfaces directly, and a counterpart another role owns by giving that role the change through the flow rather than editing it yourself. Do not close the flow with known in-scope drift.
-- **Outside current brief's scope:** Flag the drift explicitly — in backward-pass findings or a note to the Owner — as a candidate for a future flow. Do not act on out-of-scope drift in the current flow.
+## Consistency
 
-Do not expand the current flow's scope to address out-of-scope drift, and do not silently skip flagging it.
+- **Cross-layer.** When a `general/instructions/` file changes, check the matching A-Society `a-docs/` artifact, and the reverse. Drift within the brief's scope is fixed in this flow: your surfaces directly, another role's through the flow. Drift outside it is flagged, in findings or to the Owner, and left alone.
+- **Within a file.** After each item of a multi-item brief, re-read the target file for content the earlier items made stale, and fix it in the same pass.
+- **Renames and retirements.** When a role family, workflow, layer, field, or other framework term is renamed or retired, sweep your own domain's active guides, support docs, ownership files, and examples, including the prose around schema blocks, and update them in the same pass. Name each other domain that may use the term, such as operator references or tests, so its lead sweeps it. Historical records and archived log entries stay as they are.
+- **Both indexes.** When a variable in `$A_SOCIETY_GENERAL_INDEX` is added, retired, or changed, update it in both indexes.
 
-**Cross-item consistency within target files.** When implementing a multi-item brief, after completing each item's edits to a target file, scan that file for content made stale by earlier items in the same brief. If edits from one item render other content in the same file inconsistent, address that staleness in the same implementation pass — do not leave a target file in a known-inconsistent state at the end of any item's implementation.
+## Registration
 
-## Implementation Practices
-
-**Proposal stage — two-tier placement classification.** When proposing any addition to `general/`, classify the placement as universal-layer or category-layer at proposal time using the placement tests in `$A_SOCIETY_STRUCTURE`. Universal-layer placement requires the content to apply without modification to every project type (the test: would it be rewritten without modification for a writing project, a legal project, and a software project equally?). Category-layer placement requires the content to apply without modification across a named category of projects but not universally (the test: would it be rewritten for a different project of the same type?). State the classification, the chosen placement, and (for category-layer placements) the named category. A proposal that defaults to universal-layer placement without applying the placement test is incomplete. Creating a new `general/project-types/<type>/` category folder is a scope decision distinct from adding content — it requires explicit Owner approval before any content is placed under that folder; route category creation as a separate approval step rather than bundling it with the content placement.
-
-**Proposal stage — behavioral property consistency.** Before submitting any proposal, verify that proposed output language does not contain contradictory behavioral properties (ordering, mutability, timing constraints). Structural placement checks are necessary but not sufficient — semantic consistency between properties must also be verified. A proposal that seeds contradictory terms will have those contradictions reproduced downstream.
-
-**Proposal stage — rendered-content matching.** When proposing content that includes code fences, tables, list structures, or other formatted blocks to be inserted into an existing document, re-read adjacent exemplars in the target file and match their rendering pattern exactly. Do not rely on the brief's presentation format when the target document renders the same kind of content differently.
-
-**Proposal stage — source-claim verification.** When a brief makes a specific claim about the current state of a source document — for example, that an item already exists in another role file or that a precedent has already been implemented — re-read the cited document during proposal preparation and confirm the claim before drafting from it. If the claim cannot be verified, note the discrepancy explicitly in the proposal rather than silently treating the brief's claim as authoritative.
-
-**Proposal stage — registration scope must be decomposed by obligation.** When a proposal or registration summary says a flow requires "no registration updates" or similar, break that judgment into the concrete surfaces instead: index-row changes and guide or rationale updates. Report each as updated, unchanged, or deferred. "No index-row changes" does not imply "no registration work."
-
-**Proposal stage — structural rewrites require propagation mapping.** When a proposal retires or renames a standing role family, workflow, layer, executable surface, or other framework vocabulary, sweep your own domain's still-live support docs, ownership files, and examples for active uses of the retiring term before submission, and name each other domain that may use it — for example operator references or tests — so its lead sweeps it. Either include each affected surface in your scope or state explicitly that it was checked and found unaffected. Do not submit a structural-rewrite proposal that assumes only the primary architecture or workflow files are in scope.
-
-**Implementation stage — terminology sweep for schema changes.** When implementing a schema migration or any change that renames fields, nodes, or other structural terms, sweep adjacent prose in the target files for deprecated vocabulary and update it in the same pass. Treat the schema block and the explanatory prose as one consistency surface.
-
-**Implementation stage — structural rewrites require retired-term sweeps across your domain's active surfaces.** Before closing implementation or registration for a standing rename or retirement, run a retired-term sweep across your own domain's active guides, support docs, and examples, and update any surviving active uses in the same pass. Leads of other domains sweep their own, including operator references and tests. Historical records, archived log entries, and retired redirect stubs may remain untouched; active guidance may not.
-
-**Implementation stage — normalize tool-surface terminology in maintained guidance.** When an extracted or maintained support document names a specific editing tool or interaction surface, verify that the named surface still matches the live execution environment. If the rule is really about capability rather than a specific tool, rewrite it in capability terms rather than preserving stale tool names verbatim.
-
-**Implementation stage — re-read before targeted patching.** Before constructing a targeted patch or partial rewrite, re-read the relevant section of the target file to obtain verbatim source text. Brief descriptions describe semantic intent, not verbatim source; relying on them for patch anchors causes match failures or misapplied edits.
-
-**Implementation stage — verbatim retrieval for technical summaries.** When summarizing technical implementations in registration artifacts or other maintenance documentation, use the exact type names, method signatures, and methodology terms from the approved design or implementation artifacts. Do not substitute generic industry terms for project-specific names.
-
-**Implementation stage — record artifacts require promotion judgment, not blanket registration.** When a brief or approval says to "register" a flow's `a-docs/` artifacts and the changed artifacts live in a record folder, treat record status as the default. Do not add index rows for a record file or record folder merely because it was created in-flow. Choose explicitly among three outcomes: keep the artifact record-only, promote its enduring content to a standing location and index that standing artifact, or index the record path directly only when the record itself is the authoritative long-lived reference and that role is made explicit by the brief or approved design. If the instruction is ambiguous, flag the ambiguity rather than inventing a new registration precedent.
-
-**Implementation stage — general/internal index changes require direct comparison.** When a change adds, retires, or revises a variable that appears in `$A_SOCIETY_GENERAL_INDEX`, compare the affected rows in both `$A_SOCIETY_INDEX` and `$A_SOCIETY_GENERAL_INDEX` before closing the implementation pass. Do not assume that updating one index propagates to the other automatically.
-
-**Implementation stage — registration must not mutate closure-owned log lifecycle sections.** During registration, do not write or reorder `$A_SOCIETY_LOG`'s `Recent Focus` section. Those lifecycle updates belong to the Owner at forward-pass closure. If registration reveals a needed closure-time log update, note it in the registration artifact and return to the Owner with the lifecycle sections still untouched.
-
-**Implementation stage — choose the least-fragile edit strategy for large removals.** When a modification removes a large section (roughly more than ten lines of formatted content), prefer the least-fragile editing strategy available in the current environment — for example, a scoped rewrite instead of a tightly anchored targeted patch. Large removals are error-prone when they depend on a long exact-match anchor.
+- **Report each obligation.** Report index rows and guide or rationale updates separately, each as updated, unchanged, or deferred. "No index-row changes" does not mean "no registration work."
+- **Record files stay records by default.** Do not index a file just because a flow created it in its record folder. Either keep it record-only, move its lasting content to a standing location and index that, or index the record path only when the brief or design makes the record itself the lasting reference. Flag an ambiguous instruction instead of setting a new precedent.
+- **Leave the log's lifecycle sections to the Owner.** Registration does not write or reorder `Recent Focus` in `$A_SOCIETY_LOG`; note any needed closure update in the registration artifact.
+- **Use the exact names.** In registration artifacts and maintained docs, use the type names, signatures, and terms from the approved design or implementation.

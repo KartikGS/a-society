@@ -55,12 +55,18 @@ export class ClaudeStreamParser {
   private readonly toolNames = new Map<string, string>();
   private unparsedLines = 0;
   private rateLimitRejection: { resetsAt?: number } | null = null;
+  private compactionOutcome: { compacted: true; postTokens?: number } | { compacted: false; reason: string } | null = null;
   private text = '';
   /** Text emitted from deltas for the open main-session text block. */
   private currentBlockStreamed = '';
   private pendingNewBlock = false;
 
   constructor(private readonly onEvent: (event: HostLiveEvent) => void) {}
+
+  /** What a `/compact` run reported: a compact boundary, a failure status, or nothing. */
+  get compaction(): { compacted: true; postTokens?: number } | { compacted: false; reason: string } | null {
+    return this.compactionOutcome;
+  }
 
   /** Assistant text seen so far, kept for an aborted turn's partial reply. */
   get partialText(): string {
@@ -94,6 +100,9 @@ export class ClaudeStreamParser {
         break;
       case 'result':
         this.result = event;
+        break;
+      case 'system':
+        this.onSystem(event);
         break;
       default:
         break;
@@ -150,6 +159,24 @@ export class ClaudeStreamParser {
       ...(finishReason ? { finishReason } : {}),
       permissionDenials: denials,
     };
+  }
+
+  /** Compaction reports: `compact_boundary` on success, a `status` event with `compact_result: failed` otherwise. */
+  private onSystem(event: Json): void {
+    if (event.subtype === 'compact_boundary') {
+      const metadata = isObject(event.compact_metadata) ? event.compact_metadata : isObject(event.compactMetadata) ? event.compactMetadata : {};
+      const post = metadata.post_tokens ?? metadata.postTokens;
+      this.compactionOutcome = typeof post === 'number' && Number.isFinite(post)
+        ? { compacted: true, postTokens: post }
+        : { compacted: true };
+      return;
+    }
+    if (event.subtype === 'status' && event.compact_result === 'failed' && this.compactionOutcome === null) {
+      this.compactionOutcome = {
+        compacted: false,
+        reason: typeof event.compact_error === 'string' && event.compact_error ? event.compact_error : 'The coding agent did not compact the conversation.',
+      };
+    }
   }
 
   /** The one place text leaves the parser, so `partialText` always equals what was shown. */

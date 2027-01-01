@@ -1,4 +1,4 @@
-import type { HostPermissionProfile, HostTurnRequest } from '../types.js';
+import type { HostCompactionRequest, HostPermissionProfile, HostTurnRequest } from '../types.js';
 
 export interface ClaudeCommand {
   args: string[];
@@ -117,4 +117,11 @@ export function buildClaudeCommand(req: HostTurnRequest): ClaudeCommand {
   if (req.extraWritableDirs.length > 0) args.push('--add-dir', ...req.extraWritableDirs);
 
   return { args, stdin: req.message };
+}
+
+/** `/compact` on an existing conversation. The command goes on stdin, like a turn's prompt. */
+export function buildClaudeCompactCommand(req: HostCompactionRequest): ClaudeCommand {
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--resume', req.conversationId];
+  if (req.model) args.push('--model', req.model);
+  return { args, stdin: '/compact' };
 }

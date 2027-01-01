@@ -240,11 +240,13 @@ export type OperatorEvent =
   | { kind: 'role.auto_configured'; nodeId: string; role: string }
   | { kind: 'role.auto_selection_fell_back'; nodeId: string; role: string; dimensions: Array<'model' | 'skills' | 'mcp'>; reason: string }
   | { kind: 'human.resumed'; nodeId: string; role: string }
-  | { kind: 'usage.turn_summary'; role?: string; contextUsage?: number }
+  /** `systemPromptBytes`: size of the role's runtime-built startup context (role, contracts, required readings). */
+  | { kind: 'usage.turn_summary'; role?: string; contextUsage?: number; systemPromptBytes?: number }
   | { kind: 'usage.host_rate_limit'; role: string; fiveHour?: number; sevenDay?: number }
   | { kind: 'session.compaction_started'; role: string; trigger: 'manual' | 'auto' }
   | { kind: 'session.compaction_failed'; role: string; trigger: 'manual' | 'auto'; reason: string }
-  | { kind: 'session.compacted'; role: string; nodeId: string; trigger: 'manual' | 'auto'; archiveId: string }
+  /** `archiveId`: the runtime's archive of the old transcript (API flows). `contextUsage`: size after compaction, when known. */
+  | { kind: 'session.compacted'; role: string; nodeId: string; trigger: 'manual' | 'auto'; archiveId?: string; contextUsage?: number }
   | { kind: 'mcp.server_unavailable'; role: string; nodeId: string; serverName: string; reason: string }
   | { kind: 'mcp.tool_unavailable'; role: string; nodeId: string; serverName: string; toolName: string; reason: string }
   | { kind: 'provider.reasoning_trace'; role: string; label: string; text: string; display: Exclude<ProviderReasoningDisplay, 'hidden'> }
@@ -257,7 +259,7 @@ export type OperatorEvent =
 export type OperatorFeedMessage =
   | { type: 'operator_event'; event: OperatorEvent }
   | { type: 'output_text'; role: string; text: string }
-  | { type: 'input_text'; role?: string; text: string }
+  | { type: 'input_text'; role: string; text: string }
   | { type: 'error'; message: string };
 
 export type FeedItemType =

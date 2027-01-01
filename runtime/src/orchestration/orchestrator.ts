@@ -20,6 +20,7 @@ import { autoResolveRoleConfiguration, type AutoSelectionResult } from './auto-c
 import { getProjectRoleDefaults } from '../projects/project-settings-store.js';
 import { getModelWithKey, isUsableModelConfig, type ModelConfigWithKey } from '../settings/settings-store.js';
 import { resolveTurnBackend } from '../settings/turn-backend.js';
+import { isNewConversationPerNode, startNewRoleConversation } from './role-conversation.js';
 import { listSkills } from '../framework-services/skills.js';
 import type { AwaitingHumanReason, FlowRef, FlowRun, HandoffTarget, RoleTurnResult, OperatorRenderSink, ConsentGate, RoleSession, RuntimeMessageParam, OperatorEvent } from '../common/types.js';
 import { recordRoleTurnUsage, runRoleTurn } from '../common/role-turn.js';
@@ -1202,6 +1203,8 @@ export class FlowOrchestrator {
     const hasHandoffContext = inboundHandoffSnapshot.length > 0 || staleForwardSnapshot.length > 0;
 
     let session = SessionStore.loadRoleSession(this.roleKey(roleInstanceId), this.requireFlowRef());
+    // Entering a different node starts a new conversation unless the operator keeps one per flow.
+    let startedNewConversation = false;
     if (!session) {
       session = {
         roleName: roleInstanceId,
@@ -1210,7 +1213,12 @@ export class FlowOrchestrator {
         isActive: true,
         currentNodeId: nodeId,
       };
+      startedNewConversation = true;
     } else {
+      if (session.currentNodeId !== undefined && session.currentNodeId !== nodeId && isNewConversationPerNode()) {
+        startNewRoleConversation(session);
+        startedNewConversation = true;
+      }
       session.currentNodeId = session.currentNodeId ?? nodeId;
     }
 
@@ -1242,7 +1250,8 @@ export class FlowOrchestrator {
         nodeId,
         workspaceRoot: flowRun.workspaceRoot,
         projectNamespace: flowRun.projectNamespace,
-        isResume: !firstNodeVisit,
+        // A new conversation has not seen this node's instructions, even on a revisit.
+        isResume: !firstNodeVisit && !startedNewConversation,
         handoffContext: { wf, completedHandoffs: flowRun.completedHandoffs, receivingHandoffSnapshot, staleForwardArtifacts },
       });
       appendRuntimeMessage(injectedHistory, session, nodeId, { role: 'user', content: nodeEntryMessage });

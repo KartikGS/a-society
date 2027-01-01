@@ -6,6 +6,7 @@ import type {
   RoleSession,
 } from '../../common/types.js';
 import * as SessionStore from '../../orchestration/store.js';
+import { systemPromptBytes } from '../../common/role-turn.js';
 import { getFeedSettings } from '../../settings/settings-store.js';
 import type { HistoricalMessage } from '../protocol.js';
 import { getOperatorFeedRoleKey, projectMessageToFeedItem } from '../role-feed.js';
@@ -43,19 +44,21 @@ export function latestContextUsageFromSession(session: RoleSession | null): numb
   return session?.latestContextUsage ?? null;
 }
 
-export function loadLatestContextUsageByRole(
+/** Each role's latest context usage and startup-context size, read once from its session. */
+export function loadRoleContextSizes(
   flowRef: FlowRef,
-  roleFeedHistory: Map<string, FeedItem[]>
-): Record<string, number> {
-  return Object.fromEntries(
-    Array.from(roleFeedHistory.keys())
-      .map((roleKey) => {
-        const session = SessionStore.loadRoleSession(roleKey, flowRef);
-        const contextUsage = latestContextUsageFromSession(session);
-        return contextUsage != null ? [roleKey, contextUsage] as const : null;
-      })
-      .filter((entry): entry is [string, number] => entry !== null)
-  );
+  roleKeys: Iterable<string>
+): { contextUsageByRole: Record<string, number>; systemPromptBytesByRole: Record<string, number> } {
+  const contextUsageByRole: Record<string, number> = {};
+  const systemPromptBytesByRole: Record<string, number> = {};
+  for (const roleKey of roleKeys) {
+    const session = SessionStore.loadRoleSession(roleKey, flowRef);
+    const contextUsage = latestContextUsageFromSession(session);
+    if (contextUsage != null) contextUsageByRole[roleKey] = contextUsage;
+    const bytes = systemPromptBytes(session);
+    if (bytes !== undefined) systemPromptBytesByRole[roleKey] = bytes;
+  }
+  return { contextUsageByRole, systemPromptBytesByRole };
 }
 
 function isPendingCompactionItem(item: FeedItem): boolean {

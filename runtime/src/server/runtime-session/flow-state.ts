@@ -11,7 +11,8 @@ import * as SessionStore from '../../orchestration/store.js';
 import { resolveTurnBackend } from '../../settings/turn-backend.js';
 import { isProjectSettingsEnabled } from '../../projects/project-settings-store.js';
 import type { FlowStateMessage, RoleConfigurationPending } from '../protocol.js';
-import { latestContextUsageFromSession } from './feed.js';
+import { loadRoleContextSizes } from './feed.js';
+import { getHostAgent } from '../../providers/host-agents/registry.js';
 import type { ActiveSession } from './types.js';
 
 type ReadFlowRun = (ref: FlowRef) => FlowRun | null;
@@ -26,22 +27,18 @@ export function buildFlowStateMessage(
   const backwardActive = session
     ? Array.from(session.backwardActive).filter((nodeId) => getActiveNodeIds(flowRun).includes(nodeId))
     : [];
-  const contextUsageByRole: Record<string, number> = session
-    ? { ...session.latestContextUsageByRole }
-    : Object.fromEntries(
-        SessionStore.listRoleKeys(ref)
-          .map((roleKey) => {
-            const roleSession = SessionStore.loadRoleSession(roleKey, ref);
-            const contextUsage = latestContextUsageFromSession(roleSession);
-            return contextUsage != null ? [roleKey, contextUsage] as const : null;
-          })
-          .filter((entry): entry is [string, number] => entry !== null)
-      );
-  // Context window of the model each role actually runs on: its persisted
-  // per-flow selection when usable, otherwise the active model.
+  const sizes = session
+    ? { contextUsageByRole: { ...session.latestContextUsageByRole }, systemPromptBytesByRole: { ...session.systemPromptBytesByRole } }
+    : loadRoleContextSizes(ref, SessionStore.listRoleKeys(ref));
+  const backend = resolveTurnBackend(flowRun);
+  // The window each role's meter measures against: in an API flow, the context window of
+  // the model the role runs on (its persisted selection when usable, otherwise the active
+  // model); in a host flow, the size at which the coding agent compacts on its own.
+  const hostWindow = backend.kind === 'host' ? getHostAgent(backend.agentId).autoCompactionWindow() : null;
   const contextWindowByRole: Record<string, number> = Object.fromEntries(
     SessionStore.listRoleKeys(ref)
       .map((roleKey) => {
+        if (backend.kind === 'host') return hostWindow ? [roleKey, hostWindow] as const : null;
         const model = resolveRoleModel(ref, roleKey);
         return model ? [roleKey, model.contextWindow] as const : null;
       })
@@ -50,7 +47,6 @@ export function buildFlowStateMessage(
   // Pending configuration dimensions per node awaiting role configuration, so the
   // UI prompts only for dimensions left manual (auto-resolved ones read as decided).
   const roleConfigurations: Record<string, RoleConfigurationPending> = {};
-  const backend = resolveTurnBackend(flowRun);
   for (const [awaitingNodeId, awaitingState] of Object.entries(flowRun.awaitingHumanNodes)) {
     if (awaitingState.reason !== AWAITING_HUMAN_REASON.ROLE_CONFIGURATION) continue;
     if (backend.kind === 'host') {
@@ -76,8 +72,9 @@ export function buildFlowStateMessage(
     flowRun,
     backwardActive,
     hasActiveSession: session !== null && !session.finished,
-    contextUsageByRole,
+    contextUsageByRole: sizes.contextUsageByRole,
     contextWindowByRole,
+    systemPromptBytesByRole: sizes.systemPromptBytesByRole,
     roleConfigurations,
     projectSettingsEnabled: isProjectSettingsEnabled(ref.projectNamespace),
   };

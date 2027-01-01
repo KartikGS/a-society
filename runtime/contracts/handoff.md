@@ -21,6 +21,9 @@ A node may only handoff to its direct neighbors — forward to immediate success
 
 Do not add reverse workflow edges to make backward clarification or correction possible. Runtime workflow edges remain a DAG; every forward edge already allows the downstream node to hand off backward to its immediate upstream node.
 
+**Corrections extend the flow forward:**
+When your review finds work that must be redone, add a fix node for the role that did the work and a recheck node for yourself after it, then hand off forward to the fix node. A non-Owner node adds them in its workflow part; the Owner adds them to `workflow.yaml`, ending at a new Owner node. The flow then reads `implement → review → fix → recheck → …`, and by default each of those nodes starts with its own context. Hand off backward only for a quick question, or when the human asks for it.
+
 ---
 
 ## How to Emit It
@@ -128,10 +131,10 @@ artifact_path: .a-society/state/[project-name]/[flow-id]/record/reviewer-to-owne
   artifact_path: .a-society/state/[project-name]/[flow-id]/record/owner-approval.md
 ```
 
-**Backward revise / resubmission**
+**Correction through an added fix node**
 
 ```handoff
-target_node_id: producer-revision
+target_node_id: producer-fix
 artifact_path: .a-society/state/[project-name]/[flow-id]/record/reviewer-to-producer.md
 ```
 

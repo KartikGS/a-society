@@ -1,12 +1,6 @@
 # A-Society — File Path Index
 
-This is the single source of truth for key file locations in `a-society/`.
-
-**Paths in this table are project-relative** — relative to this project's root (the folder that contains `a-docs/`), not the workspace. For A-Society that root is `a-society/`, so `a-docs/agents.md` resolves to `a-society/a-docs/agents.md`. Write paths without the project-folder prefix; the runtime resolves them under the project namespace, which keeps the index correct even when the project lives in a different folder (e.g. a git worktree).
-
-When a file moves, update **only this table**. All docs reference the variable name (`$VAR`), so a single row change here propagates the correct path to every consumer.
-
-To relocate a file: update the **Path** cell below, then grep for the variable name to confirm no hardcoded path remnants exist in active docs.
+Paths are relative to the project root (the folder that holds `a-docs/`). Look paths up and register files with the runtime's paths command; do not read this file to find a path.
 
 ---
 
@@ -40,7 +34,7 @@ To relocate a file: update the **Path** cell below, then grep for the variable n
 | `$A_SOCIETY_CURATOR_ROLE` | `a-docs/roles/curator/main.md` | A-Society Curator Agent role — maintenance, migration, and pattern distillation |
 | `$A_SOCIETY_CURATOR_REQUIRED_READINGS` | `a-docs/roles/curator/required-readings.yaml` | A-Society Curator startup-context authority — machine-readable required readings for the Curator role |
 | `$A_SOCIETY_CURATOR_OWNERSHIP` | `a-docs/roles/curator/ownership.yaml` | A-Society Curator ownership file — domain summary and the surfaces the Curator is accountable for |
-| `$A_SOCIETY_CURATOR_IMPL_PRACTICES` | `a-docs/roles/curator/implementation-practices.md` | A-Society Curator proposal and implementation practices — loaded when the Curator prepares a proposal or implements approved changes |
+| `$A_SOCIETY_CURATOR_IMPL_PRACTICES` | `a-docs/roles/curator/implementation-practices.md` | A-Society Curator work practices — scope routing, proposals, consistency, and registration; loaded at Curator nodes |
 | `$A_SOCIETY_TECHNICAL_ARCHITECT_ROLE` | `a-docs/roles/technical-architect/main.md` | A-Society Technical Architect role — executable domain lead: scoping, planning, and reviewing the executable layer |
 | `$A_SOCIETY_TECHNICAL_ARCHITECT_REQUIRED_READINGS` | `a-docs/roles/technical-architect/required-readings.yaml` | A-Society Technical Architect startup-context authority — machine-readable required readings for the Technical Architect role |
 | `$A_SOCIETY_TECHNICAL_ARCHITECT_OWNERSHIP` | `a-docs/roles/technical-architect/ownership.yaml` | A-Society Technical Architect ownership file — domain summary and the surfaces the Technical Architect is accountable for |
@@ -72,7 +66,6 @@ To relocate a file: update the **Path** cell below, then grep for the variable n
 | `$A_SOCIETY_EXECUTABLE_ARCHITECTURE` | `a-docs/executable/architecture.md` | Single standing executable architecture reference — runtime topology, TypeScript surfaces, capability inventory, governance, and role boundaries |
 | `$A_SOCIETY_EXECUTABLE_COUPLING_MAP` | `a-docs/executable/general-coupling-map.md` | Standing reference for executable/general coupling — format dependencies per capability and maintained-guidance status |
 | `$A_SOCIETY_EXECUTABLE_HOST_AGENTS` | `a-docs/executable/host-agents.md` | Host coding agent capability matrix for agent mode — required core, declared capabilities, restrictions, and terms-of-use facts per supported host |
-| `$A_SOCIETY_EXECUTABLE_LEGACY_TA_ASSESSMENT_PHASE1_2` | `a-docs/executable/legacy-ta-assessment-phase1-2.md` | Historical TA deviation rulings preserved for legacy framework-service designs carried into the unified executable layer |
 | `$A_SOCIETY_RUNTIME_INVOCATION` | `runtime/INVOCATION.md` | Sole default operator-facing executable reference — runtime commands, runtime signals, operator output model, state location, and telemetry configuration |
 | `$A_SOCIETY_RUNTIME_HANDOFF_CONTRACT` | `runtime/contracts/handoff.md` | Runtime-owned machine-readable handoff contract — injected by the runtime into every managed session |
 | `$A_SOCIETY_RUNTIME_WORKFLOW_CONTRACT` | `runtime/contracts/workflow.md` | Runtime-owned workflow YAML contract — schema, role-instance behavior, lead-shaped workflow parts, node-entry injection, and active-path routing semantics |
@@ -89,7 +82,7 @@ To relocate a file: update the **Path** cell below, then grep for the variable n
 | `$INSTRUCTION_ADOCS_DESIGN` | `general/instructions/a-docs-design.md` | How to create and maintain an a-docs design-principles file for any project |
 | `$INSTRUCTION_AGENTS` | `general/instructions/agents.md` | How to create an agents.md for any project — including the work-delegation invariant every project carries |
 | `$INSTRUCTION_ROLES` | `general/instructions/roles/main.md` | How to create role documents — archetypes and templates |
-| `$INSTRUCTION_REQUIRED_READINGS` | `general/instructions/roles/required-readings.md` | How to maintain per-role `required-readings.yaml` files — machine-readable startup-context authority and the standard entries (`agents.md` first; the Owner's lead ownership files) |
+| `$INSTRUCTION_REQUIRED_READINGS` | `general/instructions/roles/required-readings.md` | How to maintain per-role `required-readings.yaml` files — machine-readable startup context: only what a role needs at every node (`agents.md` first; the vision for the Owner only) |
 | `$INSTRUCTION_OWNERSHIP` | `general/instructions/roles/ownership.md` | How to maintain per-role `ownership.yaml` files — distributed surface accountability and domain-lead summaries |
 | `$INSTRUCTION_ARCHITECTURE` | `general/project-types/executable/instructions/project-information/architecture.md` | How to create an architecture document for projects with an executable layer |
 | `$INSTRUCTION_LOG` | `general/instructions/project-information/log.md` | How to create a project log for any project |
@@ -109,7 +102,7 @@ To relocate a file: update the **Path** cell below, then grep for the variable n
 | `$GENERAL_IMPROVEMENT` | `general/improvement/main.md` | Ready-made improvement philosophy template |
 | `$GENERAL_IMPROVEMENT_META_ANALYSIS` | `general/improvement/meta-analysis.md` | Meta-analysis phase instructions — injected into backward pass agent sessions by the runtime; contains reflection categories, analysis quality guidance, and `meta-analysis-complete` signal schema |
 | `$A_SOCIETY_IMPROVEMENT_META_ANALYSIS` | `a-docs/improvement/meta-analysis.md` | A-Society project-specific meta-analysis phase instructions — runtime injection target for backward pass findings sessions in this project |
-| `$A_SOCIETY_IMPROVEMENT_FEEDBACK` | `a-docs/improvement/feedback.md` | A-Society legacy/project-owned feedback phase instructions; runtime-managed feedback now uses `$A_SOCIETY_RUNTIME_FEEDBACK` |
+| `$A_SOCIETY_IMPROVEMENT_FEEDBACK` | `a-docs/improvement/feedback.md` | A-Society's instructions for the Owner's feedback step at the end of the backward pass; the runtime's feedback contract is `$A_SOCIETY_RUNTIME_FEEDBACK` |
 | `$A_SOCIETY_PRINCIPLES` | `a-docs/project-information/principles.md` | A-Society design principles — context efficiency, consent, feedback, and structure rules |
 | `$A_SOCIETY_RUNTIME_INITIALIZATION` | `runtime/contracts/initialization.md` | Runtime-owned initialization contract — used when the browser runtime initializes a project through a single-node Owner flow |
 | `$A_SOCIETY_WORKFLOW` | `a-docs/workflow/main.yaml` | A-Society canonical workflow definition — the single permanent graph for framework, executable, and coordinated multi-role work |
