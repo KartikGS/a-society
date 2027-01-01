@@ -26,7 +26,7 @@ import { createRuntimeSessionConsent } from './consent.js';
 import { createRuntimeSessionEvents } from './events.js';
 import {
   createRoleOutputStream,
-  loadLatestContextUsageByRole,
+  loadRoleContextSizes,
   recoverRoleFeedSequence,
   rememberMessage,
 } from './feed.js';
@@ -49,13 +49,7 @@ export function createRuntimeSessionManager(options: RuntimeSessionManagerOption
   const readFlowRun = flowReadModel.readFlowRun;
   const resolveWorkflow = flowReadModel.resolveWorkflow;
 
-  function sendToSocket(socket: WebSocket, message: ServerMessage): void {
-    socketHub.send(socket, message);
-  }
-
-  function broadcastToFlow(ref: FlowRef, message: ServerMessage): void {
-    socketHub.broadcastToFlow(ref, message);
-  }
+  const { send: sendToSocket, broadcastToFlow } = socketHub;
 
   function sendProjectFlows(socket: WebSocket, projectNamespace: string): void {
     sendToSocket(socket, {
@@ -136,7 +130,7 @@ export function createRuntimeSessionManager(options: RuntimeSessionManagerOption
 
     const roleFeedHistory = SessionStore.loadAllRoleFeeds(flowRef);
     const roleFeedSequence = recoverRoleFeedSequence(roleFeedHistory);
-    const latestContextUsageByRole = loadLatestContextUsageByRole(flowRef, roleFeedHistory);
+    const contextSizes = loadRoleContextSizes(flowRef, roleFeedHistory.keys());
 
     session = {
       flowRef,
@@ -151,7 +145,8 @@ export function createRuntimeSessionManager(options: RuntimeSessionManagerOption
       backwardActive: new Set<string>(),
       finished: false,
       task: Promise.resolve(),
-      latestContextUsageByRole,
+      latestContextUsageByRole: contextSizes.contextUsageByRole,
+      systemPromptBytesByRole: contextSizes.systemPromptBytesByRole,
       mcpManagers: new Map(),
       manualCompactionControllers: new Map<string, AbortController>(),
       manualCompactionSigintHandler: null,
@@ -190,14 +185,9 @@ export function createRuntimeSessionManager(options: RuntimeSessionManagerOption
     if (improvementFlow?.status === 'awaiting_improvement_choice' && settings.improvement) {
       const mode = settings.improvement;
       if (mode === IMPROVEMENT_CHOICE_MODE.NONE) {
-        emitHistoricalMessage(session, { type: 'input_text', text: 'No improvement' });
         await ImprovementOrchestrator.skipImprovement(improvementFlow);
         session.sink.emit({ kind: 'flow.completed' });
       } else if ((await getTurnBackendReadiness(resolveTurnBackend(improvementFlow))).ready) {
-        emitHistoricalMessage(session, {
-          type: 'input_text',
-          text: mode === IMPROVEMENT_CHOICE_MODE.GRAPH_BASED ? 'Graph-based improvement' : 'Parallel improvement',
-        });
         await session.improvementOrchestrator.runImprovement(
           improvementFlow,
           mode,
@@ -214,11 +204,9 @@ export function createRuntimeSessionManager(options: RuntimeSessionManagerOption
     const feedbackFlow = readFlowRun(ref);
     if (feedbackFlow?.status === 'awaiting_feedback_consent' && settings.feedback !== undefined) {
       if (settings.feedback === false) {
-        emitHistoricalMessage(session, { type: 'input_text', text: 'Skip upstream feedback' });
         await ImprovementOrchestrator.skipFeedback(feedbackFlow);
         session.sink.emit({ kind: 'flow.completed' });
       } else if ((await getTurnBackendReadiness(resolveTurnBackend(feedbackFlow))).ready) {
-        emitHistoricalMessage(session, { type: 'input_text', text: 'Generate upstream feedback' });
         await session.improvementOrchestrator.runFeedback(
           feedbackFlow,
           session.sink,
@@ -332,9 +320,8 @@ export function createRuntimeSessionManager(options: RuntimeSessionManagerOption
 
     refreshProjectFlows(flowRun.projectNamespace);
 
-    const session = createSession(flowRef);
-    emitFlowState(session);
-    startFlowRunner(session, flowRun.projectNamespace);
+    // No client is subscribed to a new flow yet; the subscribe replay sends its flow state.
+    startFlowRunner(createSession(flowRef), flowRun.projectNamespace);
     return flowRef;
   }
 

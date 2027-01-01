@@ -6,6 +6,7 @@ sources:
   - "Work delegation rule: general/instructions/agents.md (authoritative; this page summarizes)"
   - "Domain summaries: general/instructions/roles/ownership.md (authoritative)"
   - "Lead-level path and workflow parts: runtime/contracts/workflow.md (authoritative; this page summarizes)"
+  - "Corrections by forward extension: runtime/contracts/handoff.md (authoritative; this page summarizes)"
   - "Feedback location and submission: runtime/INVOCATION.md (authoritative)"
 ---
 
@@ -85,7 +86,7 @@ Each role's `ownership.yaml` declares a list of surfaces — file paths or direc
 
 ### Domain summaries
 
-Each domain lead keeps a `summary` field in its own `ownership.yaml`: a few plain sentences on what its domain provides today, which roles work under it, and where the domain ends if a neighbor is easy to confuse with it. The lead updates it when finished work changes what the domain provides. The Owner loads every lead's ownership file at startup and routes requests from these summaries, so it doesn't have to read a domain's work to decide where a request goes. The runtime's ownership check reads only `surfaces`.
+Each domain lead keeps a `summary` field in its own `ownership.yaml`: a few plain sentences on what its domain provides today, and where the domain ends if a neighbor is easy to confuse with it. The lead updates it when finished work changes what the domain provides. The Owner's intake node loads every lead's ownership file, and the Owner routes requests from these summaries, so it doesn't have to read a domain's work to decide where a request goes. The runtime's ownership check reads only `surfaces`.
 
 ### Non-overlapping required readings
 
@@ -134,7 +135,7 @@ Each node in `workflow.nodes` is a role step. A node carries only what the runti
 <tbody>
 <tr><td><code>id</code></td><td>Required. Unique node identifier. The first node must be <code>owner-intake</code>.</td></tr>
 <tr><td><code>role</code></td><td>Required. Role instance id, such as <code>owner</code>, <code>technical-architect</code>, or <code>owner_2</code>. The base role must match a folder under <code>a-docs/roles/</code>.</td></tr>
-<tr><td><code>required_readings</code></td><td>Optional. Index variables loaded into the agent's context on first entry to this node. Do not duplicate the role's startup readings.</td></tr>
+<tr><td><code>required_readings</code></td><td>Optional. Index variables loaded into the agent's context when this node starts. Stage-specific documents belong here, not in the role's startup readings, and must not duplicate them.</td></tr>
 <tr><td><code>work</code></td><td>Optional. Task bullets, node-specific guidance, and cautions for this node.</td></tr>
 <tr><td><code>human-colab</code></td><td>Optional boolean. When <code>true</code>, the runtime injects a human-collaboration directive and gates forward handoffs on operator approval.</td></tr>
 <tr><td><code>await-all-inputs</code></td><td>Optional boolean. When <code>true</code>, the node does not become runnable until every inbound edge has delivered a handoff.</td></tr>
@@ -158,11 +159,11 @@ The graph must be acyclic. Every forward edge also permits runtime backward hand
 
 ### Runtime behavior
 
-On first entry to a node, the runtime injects the resolved node contract: node `work`, node-specific `required_readings`, and the live handoff picture. The live handoff picture includes received artifact contents, inbound handoffs not yet received, and outbound edges already sent or not yet sent.
+When a node starts, the runtime injects the resolved node contract: node `work`, node-specific `required_readings` with the paths of the variables they use, and the live handoff picture. The live handoff picture includes received artifact contents, inbound handoffs not yet received, and outbound edges already sent or not yet sent.
 
 The workflow must start at a single Owner node with `id: owner-intake` and must end at an Owner node. A single-node workflow is valid only when that node is `owner-intake` with role `owner`.
 
-Role instance ids control session identity. Two nodes with the same role instance continue the same flow-scoped session and are serialized. Numbered role instances like `owner_2` or `domain-lead_1` use the same base role authority and required readings, but keep separate transcripts and may run independently.
+Role instance ids control session identity. Two nodes with the same role instance are serialized, and by default each starts a new conversation (see [Runtime Guide — One conversation per node](/docs/runtime-guide#one-conversation-per-node)). Numbered role instances like `owner_2` or `domain-lead_1` use the same base role authority and required readings, but keep separate transcripts and may run independently.
 
 A workflow does not prevent you from working outside it. The coordinating role can choose to handle something directly. But when a flow runs through the designed workflow, you get structural verification: the right expertise applied at the right time, with handoffs and closure checks enforced.
 
@@ -210,9 +211,13 @@ A node does not have to hand off to all its successors at once. If a node has mu
 
 Only one node per role instance runs at a time. If two runnable nodes share the same role instance, the scheduler holds the second until the first completes. This keeps each role's session history coherent.
 
+### Corrections extend the flow
+
+When a review finds work that must be redone, the reviewing role adds two steps after itself: a fix for the role that did the work, and a recheck for itself. A failed review then reads as implement → review → fix → recheck, and each step starts with its own context. A role adds these steps in its own part of the flow; the Owner adds them after its own node.
+
 ### Backward handoff and stale artifacts
 
-If a node finds that work from an earlier node needs correction, it can send a backward handoff to that predecessor. The runtime:
+A node can also hand off backward to its immediate predecessor, for a quick question or when you ask for it. The runtime:
 
 1. Re-activates the predecessor with the correction artifact
 2. Marks the current node as `awaiting-handoff` — it suspends and waits for a revised forward handoff in return
@@ -241,7 +246,7 @@ Every role that participated in the forward pass — including the Owner — run
 
 Each role writes its findings to a deterministic path: `{record-folder}/findings/{role-instance-id}-findings.md`. The path is assigned by the runtime — roles cannot choose a different location.
 
-Meta-analysis sessions continue from the role's existing forward-pass session, so the agent can reflect on the actual tool calls, decisions, and errors it made — not a reconstructed summary. This is why findings tend to be specific rather than generic.
+A meta-analysis session starts a new conversation and is pointed at the role's feed, the record of its turns in the flow, so the agent can ground its findings in the tool calls, decisions, and errors it actually made. With one conversation per role for the whole flow (see [One conversation per node](/docs/runtime-guide#one-conversation-per-node)), it continues the role's forward-pass conversation instead.
 
 **Direct corrections:** During meta-analysis, each role can directly update the standing surfaces it owns when the correction is clear and unambiguous. These are local a-docs fixes — not deferred, not escalated, just corrected in place. Historical record artifacts are immutable and cannot be rewritten.
 

@@ -24,7 +24,6 @@ Putting all ownership into one shared file creates a coordinator-centric model. 
 
 - each role owns the list of surfaces it is accountable for
 - each role keeps that list current as its scope changes
-- the Owner routes work from the domain leads' ownership files and summaries, not from memory
 
 ---
 
@@ -54,12 +53,11 @@ Design ownership around **truth ownership**, not around which role usually edits
 
 ## Domain Summaries
 
-Each domain lead — a role the Owner allocates work to — keeps a domain summary in the `summary` field of its own `ownership.yaml`. The Owner loads every lead's ownership file at startup and routes work from these summaries, so it does not need to read a domain's work product to decide where a request goes.
+Each domain lead — a role the Owner allocates work to — keeps a domain summary in the `summary` field of its own `ownership.yaml`. The Owner's intake node loads every lead's ownership file, and the Owner routes work from these summaries, so it does not need to read a domain's work product to decide where a request goes.
 
 A summary is a few plain sentences that state:
 
 - what the domain provides today, in words someone outside the domain understands
-- which roles work under the lead, if any
 - where the domain ends, when a neighboring domain is easy to confuse with it
 
 It covers the whole domain, including surfaces owned by the roles under the lead. It does not list files (`surfaces` does that), record history, or describe plans. The lead updates it when finished work changes what the domain provides. Specialists and the Owner do not keep one.
@@ -85,8 +83,8 @@ A domain lead's file also carries its domain summary:
 role: editor
 summary: >-
   Editorial quality for everything the project publishes: line editing,
-  fact-checking, and the house style guide. The copyeditor works under the
-  editor. Layout and print production belong to the production lead.
+  fact-checking, and the house style guide. Layout and print production
+  belong to the production lead.
 surfaces:
   - path: style-guide/
     scope: "House style rules"
@@ -116,7 +114,7 @@ surfaces:
 
 ### At Intake
 
-The Owner reads the domain leads' summaries and ownership files to identify which domains the work affects, then delegates to those leads with requirement-level directives. It does not resolve individual files: each lead identifies the surfaces its part touches and the roles under it that own them.
+The Owner does not resolve individual files: each lead identifies the surfaces its part touches and the roles under it that own them.
 
 ### During Execution
 
@@ -148,8 +146,6 @@ The authority model defines **how work flows between those roles**:
 - **Coordinator** — routes, sets requirements, validates outcomes
 - **Lead** — designs and owns a domain
 - **Specialist** — executes inside a domain under a lead's direction
-
-The coordinator consults the domain leads' summaries and ownership files to find the right lead, then delegates at the requirement level rather than dictating implementation. Each lead does the same for the roles under it.
 
 ---
 

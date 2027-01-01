@@ -71,6 +71,7 @@ export interface ActiveFlowView {
   composerValue: string;
   latestContextUsage: number | null;
   viewedRoleContextWindow: number | null;
+  viewedRoleSystemPromptBytes: number | null;
   /** True when this flow's role turns run on a host coding agent. */
   isHostFlow: boolean;
   /** The flow's host agent decides tool permissions (auto mode), fixed at creation. */
@@ -153,8 +154,7 @@ export function createActiveFlowView(input: ActiveFlowViewInput): ActiveFlowView
   const activeRoles = activeRoleKeys(flowRun, workflow);
 
   const viewedRole = selectedRole;
-  const displayedFeed = viewedRole ? (activeUi?.roleFeeds[viewedRole] ?? []) : [];
-  const visibleFeed = displayedFeed.length > 0 ? displayedFeed : (activeUi?.roleFeeds[SYSTEM_ROLE_KEY] ?? []);
+  const visibleFeed = viewedRole ? (activeUi?.roleFeeds[viewedRole] ?? []) : [];
   const visibleConsentRequest = viewedRole
     ? activeUi?.consentRequests[viewedRole] ?? null
     : null;
@@ -210,6 +210,7 @@ export function createActiveFlowView(input: ActiveFlowViewInput): ActiveFlowView
   const isViewedRoleCompacting = viewedRole ? Boolean(activeUi?.compactingRoles[viewedRole]) : false;
   const latestContextUsage = viewedRole ? (activeUi?.latestContextUsageByRole[viewedRole] ?? null) : null;
   const viewedRoleContextWindow = viewedRole ? (activeUi?.contextWindowByRole[viewedRole] ?? null) : null;
+  const viewedRoleSystemPromptBytes = viewedRole ? (activeUi?.systemPromptBytesByRole[viewedRole] ?? null) : null;
   const isHostFlow = flowRun?.turnBackend?.kind === 'host';
   const isHostAutoPermissions = flowRun?.turnBackend?.kind === 'host' && flowRun.turnBackend.permissions === 'auto';
   const viewedRoleHostUsage = viewedRole ? (activeUi?.hostUsageByRole[viewedRole] ?? null) : null;
@@ -252,6 +253,7 @@ export function createActiveFlowView(input: ActiveFlowViewInput): ActiveFlowView
     composerValue: activeUi?.composerValue ?? '',
     latestContextUsage,
     viewedRoleContextWindow,
+    viewedRoleSystemPromptBytes,
     isHostFlow,
     isHostAutoPermissions,
     viewedRoleHostUsage,

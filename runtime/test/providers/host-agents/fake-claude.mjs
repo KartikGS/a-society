@@ -82,6 +82,24 @@ if (!loggedIn) {
   process.exit(1);
 }
 
+// `/compact` on stdin: like the real host, report a compact boundary (two or more messages)
+// or a failed compaction, then a result with no turns. FAKE_CLAUDE_COMPACT_POST_TOKENS sets
+// the reported size after compaction (default 1234).
+if (stdin.trim() === '/compact') {
+  const existing = fs.existsSync(conversationFile) ? JSON.parse(fs.readFileSync(conversationFile, 'utf8')) : [];
+  emit({ type: 'system', subtype: 'status', status: 'compacting', session_id: sessionId });
+  if (existing.length >= 2) {
+    const postTokens = Number(process.env.FAKE_CLAUDE_COMPACT_POST_TOKENS ?? 1234);
+    emit({ type: 'system', subtype: 'compact_boundary', session_id: sessionId, compact_metadata: { trigger: 'manual', pre_tokens: 50000, post_tokens: postTokens } });
+    fs.writeFileSync(conversationFile, JSON.stringify([{ role: 'user', content: 'Compacted summary.' }]));
+    emit({ type: 'system', subtype: 'status', status: null, compact_result: 'success', session_id: sessionId });
+  } else {
+    emit({ type: 'system', subtype: 'status', status: null, compact_result: 'failed', compact_error: 'Not enough messages to compact.', session_id: sessionId });
+  }
+  emit({ type: 'result', subtype: 'success', is_error: false, result: '', num_turns: 0, session_id: sessionId, usage: { input_tokens: 0, output_tokens: 0, iterations: [] }, permission_denials: [] });
+  process.exit(0);
+}
+
 const script = process.env.FAKE_CLAUDE_SCRIPT ? JSON.parse(fs.readFileSync(process.env.FAKE_CLAUDE_SCRIPT, 'utf8')) : { turns: [] };
 const turns = script.turns ?? [];
 const turn = turns.find((candidate) => candidate.match && new RegExp(candidate.match).test(stdin))

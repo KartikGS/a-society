@@ -10,7 +10,7 @@ A file path index is a single table that maps variable names to the current loca
 | $TOOLING_STANDARD  | docs/tooling/standard.md       | Canonical tool rules   |
 ```
 
-Paths are **project-relative** — relative to the project root (the folder that contains `a-docs/`), not the workspace. Write `docs/tooling/standard.md`, not `<project>/docs/tooling/standard.md`. The runtime resolves each path under the project namespace, so the index stays correct even when the project lives in a different folder (for example, a git worktree). Add a one-line note at the top of the index telling agents the paths are project-relative.
+Paths are **project-relative** — relative to the project root (the folder that contains `a-docs/`), not the workspace. Write `docs/tooling/standard.md`, not `<project>/docs/tooling/standard.md`. The runtime resolves each path under the project namespace, so the index stays correct even when the project lives in a different folder (for example, a git worktree).
 
 When a file moves, one cell in this table changes. Every reference throughout the project — in every document, in every agent session — resolves correctly through the variable. Nothing else needs updating.
 
@@ -55,39 +55,17 @@ For each registered file, find all references to its path in active documents an
 **Step 5 — Register the index itself.**
 Add the index file as an entry in its own table. An agent looking for the index should be able to find it through the same mechanism as everything else.
 
-**Step 6 — Register it in the appropriate required readings.**
-The index is surfaced to agents via required readings. Add it to the required readings list for any role that needs to resolve file paths.
+**Step 6 — Keep it out of required readings.**
+No agent reads the index. The runtime lists the paths of the variables each role's loaded files use and gives every role a command to look up any other.
 
 ---
 
 ## Maintenance Rules
 
-Copy these rules into the project's index at initialization. They govern how the index is used and updated over its lifetime.
+No agent reads the index to find a path. The runtime gives every role a lookup command: `get NAME` prints a path, and `add NAME <path> --description "<text>"` registers a file, printing the existing path instead when NAME is already registered; `--replace` changes it. The index file holds a one-line note that paths are project-relative, then the table.
 
-**Registration:**
-- **Register before referencing.** Never use a `$VARIABLE_NAME` in a document unless it is registered in the index. An unregistered variable resolves to nothing.
-- **Register a file when:** it is referenced by more than one document, it is a canonical source agents need to find, it is likely to move as the project evolves, or it is part of a required reading sequence.
-- **Do not register:** files referenced only once (update that document directly), implementation artifacts unlikely to be linked by name, or every file in the project. The index is a registry of key files, not a directory listing.
-- **Keep the index short enough to scan in one read.** Cross-reference frequency, not file count, determines registration.
-
-**Table format:**
-- **Three columns only:** Variable, Current Path, Description. Do not add columns.
-- **One row per file.** Flat registry — no grouping or nesting.
-- **Description is one clause.** Enough to identify the file's purpose without opening it.
-- **Paths must be project-relative and must not begin with `/`.** Write `a-docs/agents.md` (relative to the project root that holds `a-docs/`), not `<project>/a-docs/agents.md`, not `/a-docs/agents.md`, and not a machine-specific absolute path. Strip any machine-specific or project-folder prefix from file operation outputs before writing.
-- **Variable names must reflect what the file is, not where it lives.** A name tied to a path breaks when the file moves.
-
-**Usage:**
-- **Always reference by variable name, never by path.** Write `$TOOLING_STANDARD`, not `docs/tooling/standard.md`. The path lives in one place: the index.
-- **Always resolve through the index.** Do not assume a path from a prior session is still correct — look it up.
-- **For files not in the index,** use the project-relative path directly. Do not invent an unregistered `$VARIABLE_NAME` — an invented variable resolves to nothing and gives the appearance of indirection without the benefit.
-
-**Moving a file:**
-- Update only the **Path** cell. Variable names must not change — a renamed variable breaks every document that references it.
-- Grep for the variable name across all active documents to confirm no hardcoded paths remain.
-
-**Retiring a variable:**
-1. Grep all active documents for the `$VARIABLE_NAME` before touching anything.
-2. For each consumer: replace with the new variable name if relocated, or remove the reference if the file is gone.
-3. Remove the variable row from the index only after all consumer references are resolved.
-4. Post-removal scan: grep for both the `$VARIABLE` form and the prose concept name — stale prose references survive row deletion.
+- **Register before referencing.** An unregistered `$VARIABLE` resolves to nothing. Register a file that more than one document references, that is a canonical source, or that is likely to move; refer to any other file by its project-relative path.
+- **Name what the file is, not where it lives,** and never rename a variable: a rename breaks every reference to it.
+- **Moving a file:** run `add NAME <new path> --replace`, then grep active documents for the old path.
+- **Retiring a variable:** grep active documents for it, update or remove each reference, then delete the row.
+- **Table format:** three columns (Variable, Current Path, Description), one row per file, a one-clause description, and project-relative paths that never start with `/`. Historical records are never edited to match.

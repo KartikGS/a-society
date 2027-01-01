@@ -290,7 +290,7 @@ Run scripts/foo.py when needed.
     it('reports API mode by default and lists the supported hosts', async () => {
       const response = await callSettingsRoute('get', '/api/settings/agent-mode');
       expect(response.body).toEqual({
-        settings: { mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent' },
+        settings: { mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent', newConversationPerNode: true },
         hosts: [CLAUDE_HOST],
       });
       const status = await callSettingsRoute('get', '/api/settings/status');
@@ -300,13 +300,13 @@ Run scripts/foo.py when needed.
     it('saves a host selection and reports its readiness in the status', async () => {
       const updated = await callSettingsRoute('put', '/api/settings/agent-mode', { mode: 'host', hostAgentId: 'claude-code', executablePath: ` ${FAKE_CLAUDE} ` });
       expect(updated.status).toBe(200);
-      expect((updated.body as { settings: unknown }).settings).toEqual({ mode: 'host', hostAgentId: 'claude-code', executablePath: FAKE_CLAUDE, permissionMode: 'consent' });
+      expect((updated.body as { settings: unknown }).settings).toEqual({ mode: 'host', hostAgentId: 'claude-code', executablePath: FAKE_CLAUDE, permissionMode: 'consent', newConversationPerNode: true });
 
       const status = await callSettingsRoute('get', '/api/settings/status');
       expect(status.body).toMatchObject({ hasConfiguredModel: false, turnBackend: 'host', turnBackendReady: true });
 
       const back = await callSettingsRoute('put', '/api/settings/agent-mode', { mode: 'api' });
-      expect((back.body as { settings: unknown }).settings).toEqual({ mode: 'api', hostAgentId: 'claude-code', executablePath: FAKE_CLAUDE, permissionMode: 'consent' });
+      expect((back.body as { settings: unknown }).settings).toEqual({ mode: 'api', hostAgentId: 'claude-code', executablePath: FAKE_CLAUDE, permissionMode: 'consent', newConversationPerNode: true });
     });
 
     it('rejects invalid agent mode updates without saving them', async () => {
@@ -322,7 +322,7 @@ Run scripts/foo.py when needed.
         const response = await callSettingsRoute('put', '/api/settings/agent-mode', body);
         expect(response).toEqual({ status: 400, body: { message } });
       }
-      expect(SettingsStore.getAgentModeSettings()).toEqual({ mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent' });
+      expect(SettingsStore.getAgentModeSettings()).toEqual({ mode: 'api', hostAgentId: null, executablePath: null, permissionMode: 'consent', newConversationPerNode: true });
     });
 
     it('probes a candidate host before it is saved, keeping only the allowed auth fields', async () => {

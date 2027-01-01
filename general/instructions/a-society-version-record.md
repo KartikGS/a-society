@@ -39,6 +39,8 @@ Rules:
 - **At initialization:** the runtime stamps the current framework version into the frontmatter. The initializing Owner leaves it as stamped.
 - **During an update flow:** the Owner performing the update brings the `a-docs/` into conformance with the newer framework version, then **bumps `a_society_version` in this frontmatter to the version being upgraded to**. This is the act that records the update as applied.
 
+A-Society's standing docs and runtime describe only the current version; what changed between versions, and the steps to update, live in A-Society's `CHANGELOG.md`, which the update flow reads. Finish open flows before updating.
+
 The body below the frontmatter is for human-readable context: which version the project conforms to, and an optional log of applied updates (version, date, notes). The body is informational — the frontmatter is authoritative.
 
 ---

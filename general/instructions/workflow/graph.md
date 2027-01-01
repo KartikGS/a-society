@@ -23,8 +23,6 @@ The permanent definition expresses the reusable workflow shape. The record snaps
 
 **2. Deterministic active-path execution.** Backward-pass planning and active-flow routing derive role order from the same record snapshot the forward pass executes from.
 
-**3. Lead-shaped paths.** Domain leads add their own parts of the active flow, as the runtime workflow contract defines, so the runtime never has to reconstruct the path from prose.
-
 ---
 
 ## Canonical Files
@@ -79,8 +77,6 @@ The Owner updates the record snapshot when:
 
 - the lead-level path changes mid-flow
 - the active flow needs a node-level override for an unvisited future node beyond the permanent definition
-
-A domain lead adds or revises its own part of the flow when it needs nodes below itself. It changes only that part; only the Owner changes the lead-level path.
 
 Do not edit already visited node overrides in the record snapshot unless the project explicitly allows that kind of mutation and records the reason.
 

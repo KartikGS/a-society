@@ -123,7 +123,7 @@ describe('axe smoke checks', () => {
 
   it('AgentModePanel (host mode, checked) has no detectable a11y violations', async () => {
     vi.mocked(fetchAgentMode).mockResolvedValue({
-      settings: { mode: 'host', hostAgentId: 'claude-code', executablePath: null, permissionMode: 'consent' },
+      settings: { mode: 'host', hostAgentId: 'claude-code', executablePath: null, permissionMode: 'consent', newConversationPerNode: true },
       hosts: [CLAUDE_HOST],
     });
     vi.mocked(probeHostAgent).mockResolvedValue({

@@ -1,4 +1,4 @@
-import express, { type Express, type Request, type Response } from 'express';
+import type { Express, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizePromptCacheTtl } from '../common/types.js';
@@ -217,6 +217,12 @@ function parseAgentModeParams(body: Record<string, unknown>): ParsedAgentModePar
     }
     params.permissionMode = body.permissionMode;
   }
+  if ('newConversationPerNode' in body) {
+    if (typeof body.newConversationPerNode !== 'boolean') {
+      return { ok: false, message: 'New conversation per node must be true or false.' };
+    }
+    params.newConversationPerNode = body.newConversationPerNode;
+  }
   const merged = { ...SettingsStore.getAgentModeSettings(), ...params };
   if (merged.mode === 'host' && !merged.hostAgentId) {
     return { ok: false, message: 'Choose a host agent before turning agent mode on.' };
@@ -225,8 +231,6 @@ function parseAgentModeParams(body: Record<string, unknown>): ParsedAgentModePar
 }
 
 export function registerSettingsRoutes(app: Express): void {
-  app.use(express.json());
-
   app.get('/api/settings/models', (_req: Request, res: Response) => {
     res.json(SettingsStore.listModels());
   });

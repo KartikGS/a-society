@@ -34,6 +34,8 @@ export interface FlowUiState {
   consentRequests: Record<string, ConsentRequest>;
   latestContextUsageByRole: Record<string, number>;
   contextWindowByRole: Record<string, number>;
+  /** Bytes of each role's startup context (role, contracts, required readings). */
+  systemPromptBytesByRole: Record<string, number>;
   /** Latest plan usage a host agent reported per role (agent-mode flows only). */
   hostUsageByRole: Record<string, HostUsage>;
   roleConfigurations: Record<string, RoleConfigurationPending>;
@@ -57,6 +59,7 @@ export function createFlowUiState(flowRun: FlowRun | null = null): FlowUiState {
     consentRequests: {},
     latestContextUsageByRole: {},
     contextWindowByRole: {},
+    systemPromptBytesByRole: {},
     hostUsageByRole: {},
     roleConfigurations: {},
     hasActiveSession: false,
@@ -150,9 +153,7 @@ export function collectSelectableRoles(roleFeeds: Record<string, FeedItem[]>, wo
       if (key && key !== SYSTEM_ROLE_KEY) roleSet.add(key);
     }
   }
-  for (const role of Object.keys(roleFeeds)) {
-    if (role !== SYSTEM_ROLE_KEY) roleSet.add(role);
-  }
+  for (const role of Object.keys(roleFeeds)) roleSet.add(role);
   return [...roleSet];
 }
 

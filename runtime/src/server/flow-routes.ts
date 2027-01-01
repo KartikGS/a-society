@@ -1,4 +1,4 @@
-import express, { type Express, type Request, type Response } from 'express';
+import type { Express, Request, Response } from 'express';
 import { FLOW_CREATION_MODE, FLOW_CREATION_MODES, INITIALIZATION_MODE, type FlowCreationMode, type InitializationMode } from '../../shared/projects.js';
 import type { FlowRef, FlowRun } from '../common/types.js';
 import * as SessionStore from '../orchestration/store.js';
@@ -86,7 +86,7 @@ export function registerFlowRoutes(app: Express, options: RegisterFlowRoutesOpti
     res.json(SessionStore.listFlowSummaries(projectNamespace));
   });
 
-  app.post('/api/projects/:projectNamespace/flows', express.json(), async (req: Request, res: Response) => {
+  app.post('/api/projects/:projectNamespace/flows', async (req: Request, res: Response) => {
     const projectNamespace = routeParam(req.params.projectNamespace);
     const body = (req.body ?? {}) as Record<string, unknown>;
     const mode = parseFlowCreationMode(body.mode);

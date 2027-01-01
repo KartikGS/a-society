@@ -241,6 +241,7 @@ function normalizeAgentModeSettings(agentMode: unknown): AgentModeSettings {
     hostAgentId,
     executablePath,
     permissionMode: raw.permissionMode === 'auto' ? 'auto' : 'consent',
+    newConversationPerNode: raw.newConversationPerNode !== false,
   };
 }
 

@@ -17,6 +17,8 @@ export interface HostCapabilities {
   textDeltas: boolean;
   /** The host takes a per-turn effort level. */
   effortFlag: boolean;
+  /** The host can compact one of its conversations on request (`compact`). */
+  compaction: boolean;
 }
 
 export interface HostProbe {
@@ -69,6 +71,20 @@ export type HostLiveEvent =
   | { kind: 'tool_result'; toolName: string; isError: boolean }
   | { kind: 'rate_limit'; fiveHour?: number; sevenDay?: number };
 
+/** A request to compact an existing host conversation. */
+export interface HostCompactionRequest {
+  conversationId: string;
+  cwd: string;
+  /** null uses the host's default model. */
+  model: string | null;
+}
+
+export type HostCompactionResult =
+  /** `contextUsage`: the conversation's size after compaction, when the host reports it. */
+  | { kind: 'compacted'; contextUsage?: number }
+  | { kind: 'not-compacted'; reason: string }
+  | { kind: 'conversation-missing' };
+
 export interface HostPermissionDenial {
   toolName: string;
   input: Record<string, unknown>;
@@ -97,6 +113,11 @@ export interface HostAgentAdapter {
   readonly models: readonly HostModelOption[];
   /** Effort levels offered per role; empty when the host has no per-turn effort control. */
   readonly effortLevels: readonly string[];
+  /**
+   * Context size, in tokens, at which the host compacts a conversation on its own. The
+   * operator's context meter measures against it. Null when the host does not say.
+   */
+  autoCompactionWindow(): number | null;
   probe(executablePath: string | null): Promise<HostProbe>;
   /**
    * Runs one headless turn. Auth, rate-limit and abort conditions throw
@@ -108,6 +129,15 @@ export interface HostAgentAdapter {
     signal: AbortSignal,
     executablePath: string | null
   ): Promise<HostTurnResult>;
+  /**
+   * Compacts one conversation, when `capabilities.compaction` is true. Errors throw as in
+   * `runTurn`.
+   */
+  compact?(
+    req: HostCompactionRequest,
+    signal: AbortSignal,
+    executablePath: string | null
+  ): Promise<HostCompactionResult>;
 }
 
 export interface SupportedVersionRange {

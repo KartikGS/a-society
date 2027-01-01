@@ -8,7 +8,7 @@ Each declared role keeps its own file at:
 
 `a-docs/roles/<role-id>/required-readings.yaml`
 
-The runtime uses the active role's file to inject exactly the startup context that role needs.
+The runtime loads the active role's file into every session of that role, so it lists only what the role needs at every node it runs, including backward-pass steps. Everything a single stage needs belongs in that node's `required_readings` in the workflow, which the runtime loads when the node starts.
 
 ---
 
@@ -55,8 +55,9 @@ Do **not** include runtime-owned contract documents in this file. The A-Society 
 
 ## Standard Entries
 
-- **Every role:** list the project's `agents.md` first. It carries the project-wide invariants, including the work-delegation invariant, so this is how every role receives them.
-- **The Owner:** list the orientation and direction documents the Owner needs in every session, and each domain lead's `ownership.yaml`, which carries the lead's domain summary (see `$INSTRUCTION_OWNERSHIP`). Do not list specialists' ownership files — leads route work inside their own domains. Put documents that only some Owner nodes need in those nodes' required readings instead.
+- **Every role:** list the project's `agents.md` first, then the role's `main.md` and `ownership.yaml`. `agents.md` carries the project-wide invariants, including the work-delegation invariant, so this is how every role receives them.
+- **The Owner:** also list the project vision. No other role lists it.
+- **Not here:** the index (the runtime gives every role a lookup command and the paths its loaded files use), the project log, the workflow definition, the domain leads' ownership files, and stage guidance. List those in the required readings of the nodes that use them, such as the Owner's intake node for the log, the workflow, and the leads' ownership files.
 
 ---
 
@@ -101,7 +102,7 @@ If a role's `required-readings.yaml` drifts from the files that role actually ne
 1. When a role gains a new always-needed startup dependency, add it to that role's file.
 2. When a role no longer needs a startup dependency, remove it rather than leaving it "just in case."
 3. When a file is moved or retired, update the index first, then update any affected role files.
-4. Prefer just-in-time workflow-linked support docs for phase-specific guidance instead of preloading them here.
+4. Put stage-specific guidance in the node's required readings, never here.
 5. If a file is only needed by one role, list it only in that role's file.
 
 ---

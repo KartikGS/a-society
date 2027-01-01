@@ -20,15 +20,23 @@ All notable changes to A-Society will be documented here.
 - **Update** is offered only when a project is behind by a release line (the minor version while on 0.x, the major version from 1.0 on); patch releases no longer prompt.
 - Feedback reports are now saved in the workspace's `.a-society/feedback/` folder instead of inside the checkout, and the chat shows where each report was saved, with a link to the submission steps. If you have reports in `a-society/feedback/` from an earlier version, move them out before your next `git pull`; see "Submitting a feedback report" in `runtime/INVOCATION.md`.
 - `A_SOCIETY_WORKSPACE` sets the workspace folder explicitly, so a second checkout's runtime can run on another port against a separate workspace. `A_SOCIETY_OPEN_BROWSER=false` skips opening a browser tab at startup.
+- **A new conversation per node.** By default a role starts a new conversation each time it enters a different node, and for its backward-pass meta-analysis step, with a fresh system prompt and the node's full entry message. The meta-analysis entry names the role's feed, so it can read its earlier turns. Returning to the same node keeps the conversation. Turn it off in Settings → Agent mode with **Start a new conversation for each node**; it applies to API and agent-mode flows.
+- **Agent-mode compaction and context meter.** **Compact** runs Claude Code's `/compact` on the role's conversation instead of being refused. The context ring shows in agent mode, measured against the point where Claude Code compacts on its own (400,000 tokens, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`). Its tooltip shows the role's startup context size in every mode.
+- **Paths command.** `runtime/bin/paths.mjs` resolves (`get NAME`) and registers (`add NAME <path>`, `--replace` to change) index variables, so no role reads the index. Each role's system prompt names the command and lists the paths of the variables its loaded files use, and node entry does the same for the node's readings and work. `get` runs without a permission prompt.
+- The draft intake node carries the project's own `owner-intake` work from its workflow, followed by the draft's notes, instead of replacing it.
+- Improvement and feedback choices no longer appear in the chat as if you had typed them.
+- The runtime reads only per-role `a-docs/roles/<role>/required-readings.yaml`; a shared `roles/required-readings.yaml` is not read.
+- `runtime/INVOCATION.md` states the update rule: finish open flows before updating A-Society, because flows saved in another state format are listed as incompatible.
+- Flow links use only the `/projects/<project>/flows/<flow>` form; a `?project=…&flow=…` link no longer opens a flow.
 
 ### Library
 
 - **Work delegation by domain.** Each role decides at its own level and hands lower-level work to the role that owns it. The Owner routes from docs to domain leads, and each lead plans its own part of the flow. When nothing is wrong, work is checked only by the role that did it and by its reviewer, and roles above rely on the reported result. To migrate a project's `a-docs/`:
   - Add the work-delegation invariant from `general/instructions/agents.md` to `agents.md`. It counts as one invariant.
   - List `agents.md` first in every role's `required-readings.yaml`.
-  - Add a domain summary to each domain lead's `ownership.yaml` in the new `summary` field. A domain lead is a role the Owner allocates work to. In an Owner-only Update flow, write a first summary for each lead from its docs; the lead corrects it the next time it finishes work.
-  - In the Owner's `required-readings.yaml`, list each domain lead's ownership file. Remove specialists' ownership files. Move documents that only some Owner nodes need to those nodes.
-  - Re-sync the Owner role and its support docs (brief writing, review behavior, log management, closure) with the general templates. The Owner works from docs, validates from leads' reports, and does not repeat reported checks.
+  - Add a domain summary to each domain lead's `ownership.yaml` in the new `summary` field: what the domain provides today, and where it ends. A domain lead is a role the Owner allocates work to. In an Owner-only Update flow, write a first summary for each lead from its docs; the lead corrects it the next time it finishes work.
+  - Keep in each role's `required-readings.yaml` only what it needs at every node: `agents.md`, the role's `main.md` and `ownership.yaml`, and the vision for the Owner only. Move the index, the log, the workflow definition, and stage guidance to the `required_readings` of the nodes that use them, and list each domain lead's ownership file in the Owner's intake node.
+  - Re-sync the Owner role and its support docs (brief writing, review behavior, log management, closure) with the general templates. The Owner works from docs, validates from leads' reports, and does not repeat reported checks. Its role doc no longer carries operating standards (now the complexity instruction's path standards) or a post-confirmation routing protocol (now intake guidance).
   - Re-copy the workflow-plan template. The plan now lists domains and leads instead of touched surfaces, and its path is lead-level.
   - In the workflow and in any project-local complexity guide, route intake to domain leads rather than to roles under them, and remove node work that repeats a check another node already reported.
   - Give each domain lead's node a `work` bullet that names the runtime workflow contract, so the lead receives it and can add the nodes for its own part of the flow.
@@ -36,13 +44,17 @@ All notable changes to A-Society will be documented here.
   - Remove instructions in project docs that tell a role to repeat a check another role already reported, or not to rely on another role's report.
   - Executable projects: add the test-run rule to the testing standards. When nothing fails, the suite runs at most twice per piece of work, once by the implementer and once by the reviewer, and the reviewer may rely on an implementer's run that already covers what it reviews. Use the updated completion-report and test-run report format from `general/project-types/executable/instructions/development/main.md`.
 - Owner log-management and closure templates, and the log instruction: verify the log's own taxonomy and current-state wording whenever project vocabulary changes, and fix small residuals in the flow instead of queuing them.
+- **Corrections extend the flow forward.** A reviewing node that finds work to redo adds a fix node and a recheck node after itself, and the Owner adds them after its closure node; backward handoff is for quick questions. Updated in the workflow instruction, the closure template, and `runtime/contracts/handoff.md`.
+- The index instruction's maintenance rules are short and use the paths command; a project's index holds a one-line note and the table, and no role lists it in its required readings.
+- Meta-analysis: make a fix within your authority during the step, and record what you cannot fix in your findings instead of queuing it or starting an approval loop.
 - The version-record instruction states the release-line update rule and is now listed in the general index.
 
 ### Project
 
 - The documentation site (a-society.dev) now lives in this repository under `site/`.
 - `CONTRIBUTING.md` accepts pull requests that add a feedback report.
-- A-Society's own docs follow work delegation by domain. The Curator, Technical Architect, Technical Writer, and Marketing Lead each keep a domain summary, and the site explains delegation, workflow parts, and the 0.4.0 Update.
+- A-Society's own docs follow work delegation by domain. The Curator, Technical Architect, Technical Writer, and Marketing Lead each keep a domain summary, and the site explains delegation and workflow parts.
+- A-Society's roles load only what they need at every node; stage documents load at their nodes. The Owner and Curator docs no longer repeat their workflow nodes, and the Curator's practices are one list for all its nodes. A new principle: docs and code describe only the current version, so the TA's legacy assessment document was removed.
 
 ---
 

@@ -141,10 +141,14 @@ beforeEach(() => {
   for (const dir of ['.a-society', 'fake-claude-state', 'a-society', projectNamespace]) {
     fs.rmSync(path.join(workspaceRoot, dir), { recursive: true, force: true });
   }
-  fs.mkdirSync(path.join(workspaceRoot, projectNamespace, 'a-docs'), { recursive: true });
+  fs.mkdirSync(path.join(workspaceRoot, projectNamespace, 'a-docs', 'roles', 'curator'), { recursive: true });
+  fs.writeFileSync(
+    path.join(workspaceRoot, projectNamespace, 'a-docs', 'roles', 'curator', 'required-readings.yaml'),
+    'role: curator\nrequired_readings: []\n'
+  );
   fs.mkdirSync(path.join(workspaceRoot, 'a-society', 'runtime', 'contracts'), { recursive: true });
   fs.writeFileSync(path.join(workspaceRoot, 'a-society', 'runtime', 'contracts', 'feedback.md'), 'Runtime feedback instructions');
-  updateAgentModeSettings({ mode: 'host', hostAgentId: 'claude-code', executablePath: FAKE_CLAUDE });
+  updateAgentModeSettings({ mode: 'host', hostAgentId: 'claude-code', executablePath: FAKE_CLAUDE, newConversationPerNode: true });
   clearProbeCache();
   SessionStore.init();
   recordDir = getFlowRecordDir(ref);
@@ -169,12 +173,32 @@ afterAll(() => {
 });
 
 describe('agent mode backward pass', { timeout: 30_000 }, () => {
-  it('runs meta-analysis in the role\'s own forward-pass host conversation', async () => {
+  it('runs meta-analysis in a new host conversation by default, pointing the role at its feed', async () => {
     seedForwardSession(true);
+    SessionStore.saveRoleFeed([{ id: 'f1', type: 'assistant', label: 'curator', text: 'Forward work done.' }], ref, 'curator');
     writeScript([metaAnalysisTurn()]);
 
     await runMetaAnalysis();
 
+    const [meta] = invocations();
+    expect(invocations()).toHaveLength(1);
+    expect(meta.args).toContain('--session-id');
+    expect(flagValue(meta.args, '--session-id')).not.toBe(FORWARD_CONVERSATION);
+    expect(meta.stdin).not.toContain('Forward node entry.');
+    expect(meta.stdin).toContain(findingsRel);
+    expect(meta.stdin).toContain(`Your earlier turns in this flow are in ${path.relative(workspaceRoot, SessionStore.getRoleFeedPath(ref, 'curator'))}`);
+    expect(SessionStore.loadFlowRun(ref)!.improvementPhase?.completedRoles).toContain('curator');
+  });
+
+  it('runs meta-analysis in the role\'s own forward-pass host conversation when one conversation per flow is kept', async () => {
+    updateAgentModeSettings({ newConversationPerNode: false });
+    seedForwardSession(true);
+    SessionStore.saveRoleFeed([{ id: 'f1', type: 'assistant', label: 'curator', text: 'Forward work done.' }], ref, 'curator');
+    writeScript([metaAnalysisTurn()]);
+
+    await runMetaAnalysis();
+
+    expect(invocations()[0].stdin).not.toContain('Your earlier turns in this flow');
     const flow = SessionStore.loadFlowRun(ref)!;
     expect(flow.improvementPhase?.completedRoles).toContain('curator');
     expect(flow.status).toBe('awaiting_feedback_consent');
@@ -202,6 +226,7 @@ describe('agent mode backward pass', { timeout: 30_000 }, () => {
   });
 
   it('falls back to a new conversation when the host lost the forward-pass one', async () => {
+    updateAgentModeSettings({ newConversationPerNode: false });
     seedForwardSession(false);
     writeScript([metaAnalysisTurn()]);
 

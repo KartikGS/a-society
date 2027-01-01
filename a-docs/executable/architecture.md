@@ -100,6 +100,7 @@ Server-contract and domain types shared with the UI are defined in `runtime/shar
 | Workflow graph validation | Validate workflow graph structure and schema constraints, the workflow-part rules, and which node may change which record workflow file: only Owner nodes change `workflow.yaml`, and a node writes only its own part |
 | Backward-pass planning | Compute backward-pass traversal order and findings-location data from the flow's combined workflow |
 | Path validation | Check that indexed paths resolve to existing files |
+| Path lookup and registration | The paths command roles run (`runtime/bin/paths.mjs`): `get` prints a variable's path from the project's indexes, and `add` registers a file, refusing to change an existing row without `--replace` |
 | Version comparison | Compare a project's recorded A-Society version with the framework's current version. An update is offered only when the project is behind by a release line: the minor version while the major version is 0, the major version from 1.0 on |
 
 ### Orchestration Capabilities
@@ -109,10 +110,10 @@ Server-contract and domain types shared with the UI are defined in `runtime/shar
 | Operator interface | Local runtime server startup (including framework-root and workspace-root resolution), browser UI serving, WebSocket protocol, and operator-facing flow controls |
 | Runtime session backend | Stored-flow lifecycle, WebSocket-backed session replay, operator commands, runtime event routing, consent transitions, and flow-state projection |
 | Flow orchestration | Forward-pass routing, pause handling, trigger execution, and terminal-state handling |
-| Context injection | Required-reading resolution and turn-context assembly |
+| Context injection | Required-reading resolution, turn-context assembly, and the paths of the variables the loaded files use |
 | Session store | Durable runtime state, session persistence, and status tracking |
 | Provider gateway | Direct LLM-provider interaction and error normalization |
-| Host agent gateway | Headless role-turn execution on a supported host coding agent: adapter registry and version gate, per-turn permission flags, per-turn model/effort selection, conversation continuity, token-level text streaming, stream-event mapping, rebuilding denied `Write`/`Edit` calls against the file on disk for consent previews, and error normalization into the provider gateway's error types |
+| Host agent gateway | Headless role-turn execution on a supported host coding agent: adapter registry and version gate, per-turn permission flags, per-turn model/effort selection, conversation continuity, compaction on request, token-level text streaming, stream-event mapping, rebuilding denied `Write`/`Edit` calls against the file on disk for consent previews, and error normalization into the provider gateway's error types |
 | Operator document view | Read-only documents for the operator's in-app document panel: file-write consent change previews, held only on the pending in-flight consent request, and text-file reads confined to the flow's record folder and project folder, with path and realpath containment, a 512 KiB limit, and binary rejection. API-mode writes apply only against the file content the preview was computed from |
 | Handoff interpretation | Parsing and validating machine-readable handoff blocks |
 | Observability | Telemetry, runtime metrics, and diagnostics for executable behavior |
@@ -179,6 +180,7 @@ The host agent gateway also depends on an external contract: each supported host
 - Cohesive server subdomains may use nested folders under `runtime/src/server/`; the standing runtime-session subdomain belongs under `runtime/src/server/runtime-session/`.
 - Source tests mirror capability folders when a capability has more than one test file. UI logic specs live in `runtime/test/ui/` (node environment); UI component specs live in `runtime/test/ui/components/` (jsdom, Testing Library + axe), typechecked by the test-ui project (§3).
 - A new top-level folder under `runtime/` or `runtime/src/` requires a real capability boundary. `runtime/ui/` and `runtime/shared/` qualify as such boundaries; do not create folders for one-off naming preferences.
+- Commands that roles run directly live in `runtime/bin/` as plain Node scripts with no build step (today the paths command).
 - Root contracts and flat `runtime/src/` files are not valid placement for new work; use the capability folders and `runtime/contracts/`.
 
 ---

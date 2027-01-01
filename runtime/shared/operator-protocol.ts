@@ -52,6 +52,8 @@ export type FlowStateMessage = {
   hasActiveSession: boolean;
   contextUsageByRole: Record<string, number>;
   contextWindowByRole: Record<string, number>;
+  /** Bytes of each role's runtime-built startup context (role, contracts, required readings). */
+  systemPromptBytesByRole: Record<string, number>;
   /** Per-node pending dimensions for nodes awaiting role configuration (keyed by node id). */
   roleConfigurations: Record<string, RoleConfigurationPending>;
   /** Whether project-level settings are enabled for this flow's project. */

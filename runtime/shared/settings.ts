@@ -51,6 +51,12 @@ export interface AgentModeSettings {
   /** null looks the host's command up on PATH. */
   executablePath: string | null;
   permissionMode: HostPermissionMode;
+  /**
+   * true: a role starts a new conversation each time it enters a different node or a
+   * backward-pass step; it keeps its conversation while it stays on one node.
+   * false: a role keeps one conversation for the whole flow.
+   */
+  newConversationPerNode: boolean;
 }
 
 export const DEFAULT_AGENT_MODE_SETTINGS: AgentModeSettings = {
@@ -58,6 +64,7 @@ export const DEFAULT_AGENT_MODE_SETTINGS: AgentModeSettings = {
   hostAgentId: null,
   executablePath: null,
   permissionMode: 'consent',
+  newConversationPerNode: true,
 };
 
 export interface HostModelOption {

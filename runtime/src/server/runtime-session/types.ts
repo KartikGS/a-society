@@ -26,6 +26,8 @@ export interface ActiveSession {
   consentGate: ConsentGateImpl;
   mcpManagers: Map<string, McpManager>;
   latestContextUsageByRole: Record<string, number>;
+  /** Bytes of each role's current startup context, from its session and turn summaries. */
+  systemPromptBytesByRole: Record<string, number>;
   manualCompactionControllers: Map<string, AbortController>;
   manualCompactionSigintHandler: (() => void) | null;
 }

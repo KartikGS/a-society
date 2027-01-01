@@ -40,10 +40,6 @@ describe('feedbackReportNotice', () => {
     expect(feedbackReportNotice(flow(undefined))).toBeNull();
   });
 
-  it('joins a legacy path as-is', () => {
-    expect(feedbackReportNotice(flow({ ...done, feedbackArtifactPath: 'a-society/feedback/x.md' }))?.absolutePath)
-      .toBe('/ws/a-society/feedback/x.md');
-  });
 });
 
 describe('joinWorkspacePath', () => {

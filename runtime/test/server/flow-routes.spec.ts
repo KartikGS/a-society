@@ -9,7 +9,7 @@ import type { InitializationMode } from '../../shared/projects.js';
 import { createFlowReadModel } from '../../src/server/flow-read-model.js';
 import { registerFlowRoutes } from '../../src/server/flow-routes.js';
 import { createRuntimeSessionManager, FlowCreationError } from '../../src/server/runtime-session/manager.js';
-import { SocketHub } from '../../src/server/socket-hub.js';
+import { createSocketHub } from '../../src/server/socket-hub.js';
 import { MODEL_CONFIGURATION_REQUIRED_MESSAGE, updateAgentModeSettings } from '../../src/settings/settings-store.js';
 
 interface MockResponse {
@@ -39,7 +39,6 @@ function findPostFlowsHandler(app: express.Express) {
   const stack = (app as unknown as { _router: { stack: any[] } })._router.stack;
   const layer = stack.find((entry) => entry.route?.path === routePath && entry.route.methods.post);
   if (!layer) throw new Error('Route POST /api/projects/:projectNamespace/flows was not registered.');
-  // The last handle in the route stack is the flow-creation handler (route-level express.json() precedes it).
   return layer.route.stack[layer.route.stack.length - 1].handle as (
     req: { body: unknown; params: Record<string, string> },
     res: MockResponse
@@ -161,7 +160,7 @@ describe('flow creation manager preconditions', () => {
   });
 
   function createManager() {
-    return createRuntimeSessionManager({ socketHub: new SocketHub(), flowReadModel: createFlowReadModel() });
+    return createRuntimeSessionManager({ socketHub: createSocketHub(), flowReadModel: createFlowReadModel() });
   }
 
   async function expectFlowCreationError(run: () => Promise<unknown>, statusCode: number, message: string): Promise<void> {

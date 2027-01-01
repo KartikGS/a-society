@@ -99,13 +99,18 @@ function applyOperatorEvent(
   }
 
   if (event.kind === 'usage.turn_summary') {
-    const contextUsage = event.contextUsage;
-    if (contextUsage != null) {
+    const { contextUsage, systemPromptBytes } = event;
+    if (contextUsage != null || systemPromptBytes != null) {
       handlers.updateFlowUi(key, (state) => {
         const role = toRoleKey(event.role) ?? SYSTEM_ROLE_KEY;
         return {
           ...state,
-          latestContextUsageByRole: { ...state.latestContextUsageByRole, [role]: contextUsage },
+          latestContextUsageByRole: contextUsage != null
+            ? { ...state.latestContextUsageByRole, [role]: contextUsage }
+            : state.latestContextUsageByRole,
+          systemPromptBytesByRole: systemPromptBytes != null
+            ? { ...state.systemPromptBytesByRole, [role]: systemPromptBytes }
+            : state.systemPromptBytesByRole,
         };
       });
     }
@@ -185,7 +190,7 @@ function applyOperatorEvent(
         ...state,
         compactingRoles: { ...state.compactingRoles, [roleKey]: false },
         latestContextUsageByRole: event.kind === 'session.compacted'
-          ? { ...state.latestContextUsageByRole, [roleKey]: 0 }
+          ? { ...state.latestContextUsageByRole, [roleKey]: event.contextUsage ?? 0 }
           : state.latestContextUsageByRole,
         roleFeeds: resolveCompactionFeedItem(state.roleFeeds, roleKey, event),
       }));
@@ -230,6 +235,7 @@ export function handleServerMessage(message: ServerMessage, handlers: ServerMess
         compactingRoles: {},
         latestContextUsageByRole: {},
         contextWindowByRole: {},
+        systemPromptBytesByRole: {},
         hostUsageByRole: {},
         consentRequests: {},
       }));
@@ -280,20 +286,20 @@ export function handleServerMessage(message: ServerMessage, handlers: ServerMess
       }));
       return;
     }
-    case 'input_text':
-      handlers.updateFlowUi(key, (state) => {
-        const roleKey = toRoleKey(message.role) ?? SYSTEM_ROLE_KEY;
-        return {
-          ...state,
-          roleFeeds: appendFeedItem(state.roleFeeds, roleKey, {
-            id: nextFeedId(),
-            type: 'user',
-            label: 'You',
-            text: message.text
-          })
-        };
-      });
+    case 'input_text': {
+      const roleKey = toRoleKey(message.role);
+      if (!roleKey) return;
+      handlers.updateFlowUi(key, (state) => ({
+        ...state,
+        roleFeeds: appendFeedItem(state.roleFeeds, roleKey, {
+          id: nextFeedId(),
+          type: 'user',
+          label: 'You',
+          text: message.text
+        })
+      }));
       return;
+    }
     case 'flow_state':
       handlers.ensureTab(message.flowRef, titleForFlow(message.flowRun));
       handlers.updateFlowUi(key, (state) => {
@@ -315,6 +321,7 @@ export function handleServerMessage(message: ServerMessage, handlers: ServerMess
           hasActiveSession: message.hasActiveSession,
           latestContextUsageByRole: { ...state.latestContextUsageByRole, ...message.contextUsageByRole },
           contextWindowByRole: message.contextWindowByRole,
+          systemPromptBytesByRole: { ...state.systemPromptBytesByRole, ...message.systemPromptBytesByRole },
           roleConfigurations: message.roleConfigurations,
           projectSettingsEnabled: message.projectSettingsEnabled,
         };

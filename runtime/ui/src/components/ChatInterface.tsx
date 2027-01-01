@@ -81,6 +81,10 @@ interface ChatInterfaceProps {
   /** Flow-level notice that the upstream feedback report was written. */
   feedbackReport?: FeedbackReportNotice | null;
   contextWindow?: number | null;
+  /** Words after the window size in the meter, e.g. "until the coding agent compacts". */
+  contextWindowLabel?: string | null;
+  /** Bytes of the role's startup context (role, contracts, required readings). */
+  systemPromptBytes?: number | null;
   latestContextUsage?: number | null;
   /** Plan usage reported by a host coding agent; shown instead of the context ring. */
   hostUsage?: HostUsage | null;
@@ -501,14 +505,25 @@ function ConsentChangeLink({
   );
 }
 
+/** "86 KB, about 22,000 tokens": a rough 4-bytes-per-token estimate, rounded to the thousand. */
+export function formatStartupContextSize(bytes: number): string {
+  const kilobytes = Math.max(1, Math.round(bytes / 1024));
+  const tokens = Math.max(1000, Math.round(bytes / 4 / 1000) * 1000);
+  return `${kilobytes.toLocaleString()} KB, about ${tokens.toLocaleString()} tokens`;
+}
+
 function ContextRing({
   contextWindow,
+  contextWindowLabel,
   contextUsage,
+  systemPromptBytes,
   onCompactContext,
   isCompactingContext = false,
 }: {
   contextWindow: number;
+  contextWindowLabel?: string | null;
   contextUsage: number | null;
+  systemPromptBytes?: number | null;
   onCompactContext?: () => void;
   isCompactingContext?: boolean;
 }) {
@@ -541,7 +556,8 @@ function ContextRing({
       </svg>
       <span className="context-ring-pct">{pctDisplay}%</span>
       <div className="context-ring-tooltip">
-        <span>{contextUsage != null ? contextUsage.toLocaleString() : '0'} / {contextWindow.toLocaleString()} tokens</span>
+        <span>{contextUsage != null ? contextUsage.toLocaleString() : '0'} / {contextWindow.toLocaleString()} tokens{contextWindowLabel ? ` ${contextWindowLabel}` : ''}</span>
+        {systemPromptBytes ? <span>Startup context: {formatStartupContextSize(systemPromptBytes)}</span> : null}
         <span className="context-ring-tooltip-action">{isCompactingContext ? 'Compacting context' : 'Click to compact'}</span>
         <span className="context-ring-tooltip-hint">Usage updated at end of LLM turn</span>
       </div>
@@ -798,15 +814,17 @@ export function ChatInterface(props: ChatInterfaceProps) {
           </form>
 
           <div className="composer-footer">
-            {props.hostUsage ? <HostUsageBadge usage={props.hostUsage} /> : null}
             {props.contextWindow ? (
               <ContextRing
                 contextWindow={props.contextWindow}
+                contextWindowLabel={props.contextWindowLabel}
                 contextUsage={props.latestContextUsage ?? null}
+                systemPromptBytes={props.systemPromptBytes}
                 onCompactContext={props.onCompactContext}
                 isCompactingContext={props.isCompactingContext}
               />
             ) : null}
+            {props.hostUsage ? <HostUsageBadge usage={props.hostUsage} /> : null}
             {props.hostPermissionLabel ? (
               <span className="consent-mode-label" title="Tool permissions are decided by the coding agent for this flow">
                 {props.hostPermissionLabel}

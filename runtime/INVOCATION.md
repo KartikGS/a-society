@@ -72,7 +72,7 @@ The runtime server can start without a model, but runtime work cannot proceed un
 - Anthropic thinking effort can be set to `none` to omit the Anthropic `output_config.effort` request parameter for models that do not support it
 - Anthropic models expose a prompt cache TTL setting: `5m` by default, or `1h` for long-lived cache entries. The setting is persisted on every model but only Anthropic requests use explicit cache controls.
 - The Settings modal stays open until a usable active model exists or agent mode has a ready coding agent
-- Environment variables in `.env` no longer select the runtime model
+- The runtime model is chosen in Settings; environment variables in `.env` do not select it
 
 ### Agent Mode
 
@@ -82,13 +82,13 @@ Agent mode runs each role turn on a coding agent installed on the operator's mac
 - `Check agent` reports whether the CLI is installed (on `PATH`, or at the optional executable path), whether its version is in the supported range, and its sign-in method and plan. The check runs again before every turn, because the CLI updates itself; a turn on an unsupported version is refused with the supported range in the message.
 - The backend is fixed per flow when the flow is created and recorded as `turnBackend` in `flow.json` (flows without it run on API models). Changing the setting affects new flows only; existing flows keep the backend they started with.
 - Each role instance runs on a host model and effort chosen per role: Claude Code offers `Opus`, `Sonnet`, `Haiku`, `Fable` (passed as `--model`) and effort `low`, `medium`, `high`, `xhigh`, `max` (passed as `--effort`), or `Host default` for either. The choice resolves in this order: the flow's saved selection → the project-level role default for the active agent (see [Project-level settings](#project-level-settings)), saved as the flow's selection → when automation for models is `Auto`, the host default → otherwise the role configuration prompt asks for it. As in API mode, a project default applies only to role instances that have no valid saved selection yet; a saved selection naming a model or effort the agent no longer offers, or a different agent, counts as none. The selection is saved as `roles/<roleKey>/host-model.json`. Backward-pass and feedback turns use the saved selection, or the host default when there is none. If `CLAUDE_CODE_EFFORT_LEVEL` is set in the runtime's environment, it overrides the selected effort.
-- The agent manages its own skills, MCP servers, web search, and context compaction. The runtime's skills and MCP role configuration, auto-compaction, and manual compaction do not apply to agent-mode flows. Project-level role defaults for API model, skills, and MCP apply to API flows only.
+- The agent manages its own skills, MCP servers, web search, and automatic compaction. The runtime's skills and MCP role configuration and its own auto-compaction do not apply to agent-mode flows; manual compaction does (see [Context compaction](#context-compaction)). Project-level role defaults for API model, skills, and MCP apply to API flows only.
 - The agent's reply streams into the feed as it is written (`--include-partial-messages`), like API turns.
 - The runtime still owns the workflow, handoffs and their validation, records, closure, the backward pass, and feedback.
-- Each role instance keeps one agent conversation, resumed by id on every turn. Only messages the agent has not yet received are sent (node entry, human reply, repair, continuation); the role's context bundle is passed as a file (`roles/<roleKey>/host-system-prompt.md`) on every turn. If the agent no longer has the conversation (for example after its own session cleanup), the runtime starts a new one seeded with its transcript record, up to 60 KiB.
+- Each role conversation is resumed by id on every turn, and by default a role starts a new one at each node (see [Role conversation per node](#role-conversation-per-node)). Only messages the agent has not yet received are sent (node entry, human reply, repair, continuation); the role's context bundle is passed as a file (`roles/<roleKey>/host-system-prompt.md`) on every turn. If the agent no longer has the conversation (for example after its own session cleanup), the runtime starts a new one seeded with its transcript record, up to 60 KiB.
 - The agent works in the project folder and may write there and in the record folder; it may read anywhere in the workspace. The workspace's feedback folder (`.a-society/feedback/`) is writable only for the feedback step.
 - A turn that leaves `workflow.yaml` or a workflow part (`workflow-parts/<node-id>.yaml`) invalid, or that changes a workflow file its node may not change, gets a repair message before its handoff is applied.
-- The composer footer shows the agent's plan usage (5-hour and 7-day windows) in place of the context ring.
+- The composer footer shows the agent's plan usage (5-hour and 7-day windows) next to the context ring. In agent mode the ring measures the role's context against the point where Claude Code compacts on its own: 400,000 tokens, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` when it is set in the runtime's environment to 100,000 or more.
 
 ### Role Configuration
 
@@ -176,6 +176,8 @@ The canonical current framework version is declared in `CHANGELOG.md` YAML front
 
 Choosing Update starts an Owner-only update flow. Like initialization, it creates a runtime-owned record folder with a single-node Owner workflow, but it does **not** scaffold or modify the project's `a-docs/`. It injects the runtime update guide, an update brief (recording from/to versions and the changelog), and the A-Society general index. The Owner migrates the `a-docs/` to the target version and bumps `a_society_version` in `a-docs/a-society-version.md`. On forward-pass closure the `a-docs/` are validated like any other flow, and the optional feedback step runs with an `update`-kind feedback context.
 
+Finish a project's open flows before updating A-Society: the runtime reads flow state only in its current format, and a flow saved in another format is listed as incompatible and cannot be opened. To keep working on an older version, run it from a separate clone.
+
 The runtime injects `$A_SOCIETY_RUNTIME_RECORDS_CONTRACT` with the handoff contract in every managed session. It defines flow record placement, metadata, and writable scope.
 
 - The runtime streams assistant text into the chat panel
@@ -204,7 +206,7 @@ Each initialized project in the selector has a settings (⋮) control that opens
 - **Permission → Improvement · Feedback** — preset the improvement mode (No improvement / Graph-based / Parallel) and feedback (Yes / No). When set, the matching end-of-flow gate is applied automatically and its modal is skipped; `Ask each flow` keeps the prompt. Graph/parallel improvement and feedback generation still require a usable model and fall back to the prompt when none is configured.
 - **Delete project** lives at the bottom of this modal; the per-row delete (×) is removed for initialized projects (uninitialized projects keep it). Deletion asks the operator to type the project folder name in the confirmation dialog before it proceeds.
 
-The active tab is mirrored in the URL as `/projects/:projectNamespace/flows/:flowId`. Switching tabs updates that route; loading the route reopens that flow. The UI also accepts the older `?project=...&flow=...` form for compatibility and rewrites it to the route form after a flow is selected.
+The active tab is mirrored in the URL as `/projects/:projectNamespace/flows/:flowId`. Switching tabs updates that route; loading the route reopens that flow.
 
 ---
 
@@ -273,11 +275,22 @@ When project-level settings are enabled, this mode and the granted bash commands
 
 When a session begins, the runtime resolves the active role instance to its base role and loads that base role's file from `a-docs/roles/<base-role-id>/required-readings.yaml` into the system prompt. These files are already loaded into the session at first turn. Role docs and bootstrap prompts must not instruct the model to reread those files by default.
 
+After the required readings, the system prompt gives the role a paths command and the paths of the registered variables its loaded files use. Node entry does the same for the variables in the node's readings and work. The command resolves or registers any other variable without reading the index:
+
+```bash
+node <runtime>/bin/paths.mjs --project <project-root> get NAME
+node <runtime>/bin/paths.mjs --project <project-root> add NAME <project-relative-path> --description "<text>" [--replace] [--general]
+```
+
+`get` checks `a-docs/indexes/main.md`, then `index.md`, and exits 1 when the variable is not registered. `add` writes to `a-docs/indexes/main.md` (or `index.md` with `--general`); when NAME is already registered it prints the existing path instead, and exits 1 if the path differs unless `--replace` is given. `get` runs without a permission prompt in both modes; `add` follows the flow's permission mode.
+
+The chat's context ring tooltip shows the role's startup context: the size of its system prompt, in KB and estimated tokens.
+
 Role ids ending in `_<number>` are separate role instances. For example, `owner_1` and `owner_2` both load `owner` required readings, but they use separate runtime sessions.
 
 ### Stored-flow startup only
 
-The runtime no longer bootstraps from empty orchestration state. A project must have a persisted flow before orchestration starts:
+The runtime does not bootstrap from empty orchestration state. A project must have a persisted flow before orchestration starts:
 
 - initialized projects use a stored draft flow created by the server
 - initialization runs use a stored single-node Owner flow created after scaffold
@@ -301,13 +314,15 @@ When a `type: prompt-human` handoff pauses execution, the active role-scoped tra
 
 If that same `prompt-human` node receives a handoff before a human reply is queued, the runtime treats the handoff as the wake-up signal instead of an interrupted-turn continuation. The existing role-scoped transcript and current-node conversation context are preserved, and the runtime appends a reopened-node packet containing the inbound handoff context.
 
-### Later same-role-instance return
+### Role conversation per node
 
-When the same role instance appears again at a later node in the same flow, the runtime reuses the same flow-scoped role-instance session and appends a node-transition packet. The current node inputs are authoritative even though earlier discussion remains available.
+By default a role instance starts a new conversation each time it enters a different node, and for its backward-pass meta-analysis step. The meta-analysis entry names the role's `roles/<roleKey>/feed.json`, so the role can read its earlier turns and ground its findings in them. The new conversation gets a fresh system prompt and the node's full entry message, including its `required_readings`, even on a revisit. The node's feed in the chat keeps the whole history. Returning to the same node, as in a `prompt-human` resume, keeps the conversation.
 
-### Reopened node re-entry
+Turn this off in Settings under `Agent mode` with `Start a new conversation for each node`. It applies to API and agent-mode flows alike, from each role's next node. With it off:
 
-When a backward edge reopens a node for the same role instance, the runtime keeps the existing role-instance-scoped session and appends a reopened-node packet before continuing.
+- when the same role instance appears again at a later node, the runtime reuses the flow-scoped role-instance session and appends a node-transition packet; the current node inputs are authoritative even though earlier discussion remains available
+- when a backward handoff reopens a node for the same role instance, the runtime keeps the session and appends a reopened-node packet before continuing
+- meta-analysis continues the role's forward-pass conversation
 
 ### Same-role-instance scheduling
 
@@ -321,7 +336,7 @@ Manual compaction from the browser uses the same model-request lifecycle as a no
 
 Compaction archives the raw transcript in the role session, replaces active model input with a runtime-authored restoration message, resets the displayed context usage for that role, and preserves the compacted event as an audit/feed item.
 
-Agent-mode flows are not compacted by the runtime; the coding agent compacts its own context, and a manual compaction request is refused.
+In agent-mode flows the coding agent compacts its own context automatically, and the runtime never does. A manual compaction runs Claude Code's `/compact` on the role's conversation (`claude -p --resume <id>` with `/compact` on stdin) and records the context size Claude Code reports afterwards. It is refused when the role has no conversation yet, and Claude Code may decline a conversation too short to compact; if Claude Code no longer has the conversation, the role's next turn starts a new one.
 
 ---
 
@@ -329,7 +344,7 @@ Agent-mode flows are not compacted by the runtime; the coding agent compacts its
 
 The chat pane has a tab for each role instance in the flow's workflow (`workflow.yaml` combined with its workflow parts) and for any other role that has a feed. The Owner's tab is selected by default. A dot marks a role whose node is running or awaiting the operator, or, during the backward pass, a role whose improvement step is running.
 
-Selecting a tab shows that role's feed: its messages, tool activity, and runtime notices. A role with no feed items yet shows the runtime's own feed. Feeds are persisted per role in `roles/<roleKey>/feed.json` and replayed after a reconnect or a server restart. Clicking a node in the graph does not open a conversation.
+Selecting a tab shows that role's feed: its messages, tool activity, and runtime notices. A role with no feed items yet shows an empty feed. Feeds are persisted per role in `roles/<roleKey>/feed.json` and replayed after a reconnect or a server restart. Clicking a node in the graph does not open a conversation.
 
 ---
 

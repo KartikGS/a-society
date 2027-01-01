@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveVariableFromIndex } from './paths.js';
+import { loadProjectIndex, renderVariablePaths, resolveVariableFromIndex } from './paths.js';
 import type { WorkflowGraph, WorkflowNode } from '../../shared/workflow-graph.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -103,18 +103,27 @@ export function buildForwardNodeEntryMessage(opts: ForwardNodeEntryOptions): str
       lines.push('');
     }
 
+    const index = loadProjectIndex(projectNamespace);
+    const nodeTexts: string[] = [...(nodeContext.work ?? [])];
     if (nodeContext.required_readings && nodeContext.required_readings.length > 0) {
       lines.push('Node-specific required reading:');
       for (const varName of nodeContext.required_readings) {
-        const resolvedPath = resolveVariableFromIndex(varName, projectNamespace);
+        const resolvedPath = resolveVariableFromIndex(varName, projectNamespace, index);
         if (resolvedPath && fs.existsSync(resolvedPath)) {
+          const content = fs.readFileSync(resolvedPath, 'utf8');
+          nodeTexts.push(content);
           lines.push(`[FILE: ${varName} (resolved to ${resolvedPath})]`);
-          lines.push(fs.readFileSync(resolvedPath, 'utf8'));
+          lines.push(content);
         } else {
           lines.push(`[FILE ERROR: Could not resolve or read ${varName}]`);
         }
         lines.push('');
       }
+    }
+    const variablePaths = renderVariablePaths(nodeTexts, projectNamespace, index);
+    if (variablePaths.length > 0) {
+      lines.push(...variablePaths);
+      lines.push('');
     }
   }
 
@@ -203,6 +212,8 @@ export interface ImprovementEntryOptions {
   instructionFilePath: string;
   findingsFilePaths: string[];
   contextLines?: string[];
+  /** The role's feed, named when the step starts a new conversation so the role can read its earlier turns. */
+  feedPath?: string;
   completionSignal: string;
 }
 
@@ -219,6 +230,7 @@ export function buildImprovementEntryMessage(opts: ImprovementEntryOptions): str
     instructionFilePath,
     findingsFilePaths,
     contextLines,
+    feedPath,
     completionSignal
   } = opts;
   const lines: string[] = [];
@@ -226,6 +238,12 @@ export function buildImprovementEntryMessage(opts: ImprovementEntryOptions): str
   lines.push(`Backward pass ${stepLabel}.`);
   lines.push(`Node started at: ${new Date().toISOString()}`);
   lines.push(`Record folder: ${recordFolderPath}`);
+  if (feedPath) {
+    lines.push(
+      `This step starts a new conversation. Your earlier turns in this flow are in ${path.relative(workspaceRoot, feedPath)}: ` +
+      'read the parts you need to ground your findings in what you did.'
+    );
+  }
   lines.push('');
 
   if (contextLines && contextLines.length > 0) {

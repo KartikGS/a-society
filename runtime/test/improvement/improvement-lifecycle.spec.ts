@@ -223,12 +223,12 @@ describe('improvement lifecycle', () => {
   });
   describe('feedback report location', () => {
     /**
-     * Sets up a flow paused at the feedback consent gate with the given persisted path and a
+     * Sets up a flow paused at the feedback consent gate with no assigned report path and a
      * framework root OUTSIDE the workspace (no `<ws>/a-society/`), then runs feedback once. The
      * mocked turn writes the report through the gateway's real FileToolExecutor, so the write
      * scope threaded through runRoleTurn → LLMGateway → FileToolExecutor is exercised.
      */
-    async function runFeedbackFrom(persistedPath: string, options: { createLegacyFile?: boolean } = {}) {
+    async function runFeedbackFrom() {
       const workspaceRoot = createWorkspace();
       const frameworkRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'a-society-fw-'));
       tempDirs.add(frameworkRoot);
@@ -245,11 +245,6 @@ describe('improvement lifecycle', () => {
       const findingsFilePath = deterministicFindingsFilePath(flowRun.recordFolderPath, 'curator');
       fs.mkdirSync(path.dirname(findingsFilePath), { recursive: true });
       fs.writeFileSync(findingsFilePath, 'Curator findings');
-      if (options.createLegacyFile) {
-        fs.mkdirSync(path.dirname(path.join(workspaceRoot, persistedPath)), { recursive: true });
-        fs.writeFileSync(path.join(workspaceRoot, persistedPath), 'Existing legacy report');
-      }
-
       flowRun.status = 'awaiting_feedback_consent';
       flowRun.improvementPhase = {
         status: 'awaiting_feedback_consent',
@@ -259,7 +254,6 @@ describe('improvement lifecycle', () => {
         awaitingHumanRoles: {},
         pendingHumanInputs: {},
         findingsProduced: { curator: path.relative(workspaceRoot, findingsFilePath) },
-        feedbackArtifactPath: persistedPath,
         feedbackConsent: FEEDBACK_CONSENT_STATUS.PENDING,
       };
       const flowRef = SessionStore.flowRef(flowRun);
@@ -275,9 +269,7 @@ describe('improvement lifecycle', () => {
         for (const m of messageHistory) if (m.role === 'user' && typeof m.content === 'string') entryMessages.push(m.content);
         const assigned = /\.?a-society\/feedback\/[A-Za-z0-9.-]+\.md/.exec(entryMessages.join('\n'))?.[0];
         const executor = (this as unknown as { fileExecutor: FileToolExecutor }).fileExecutor;
-        if (!assigned || !options.createLegacyFile) {
-          writeResults.push(await executor.execute({ id: 'w1', name: 'write_file', input: { path: assigned ?? 'missing', content: 'Generated feedback' } }));
-        }
+        writeResults.push(await executor.execute({ id: 'w1', name: 'write_file', input: { path: assigned ?? 'missing', content: 'Generated feedback' } }));
         writeResults.push(await executor.execute({ id: 'w2', name: 'write_file', input: { path: 'demo-project/../root.md', content: 'x' } }));
         return { text: `Done. \`\`\`handoff\ntype: backward-pass-complete\nartifact_path: ${assigned}\n\`\`\`` };
       });
@@ -286,8 +278,8 @@ describe('improvement lifecycle', () => {
       return { workspaceRoot, flowRef, entryMessages, writeResults };
     }
 
-    it('reassigns a legacy path whose report was never written, reads the contract from the framework root, and lets the feedback turn write only there', async () => {
-      const { workspaceRoot, flowRef, entryMessages, writeResults } = await runFeedbackFrom('a-society/feedback/x.md');
+    it('assigns the feedback path, reads the contract from the framework root, and lets the feedback turn write only there', async () => {
+      const { workspaceRoot, flowRef, entryMessages, writeResults } = await runFeedbackFrom();
       const expected = '.a-society/feedback/demo-project-flow-loc-flow.md';
 
       const finalFlow = SessionStore.loadFlowRun(flowRef);
@@ -302,9 +294,5 @@ describe('improvement lifecycle', () => {
       );
     });
 
-    it('keeps a legacy path whose report already exists', async () => {
-      const { flowRef } = await runFeedbackFrom('a-society/feedback/x.md', { createLegacyFile: true });
-      expect(SessionStore.loadFlowRun(flowRef)?.improvementPhase?.feedbackArtifactPath).toBe('a-society/feedback/x.md');
-    });
   });
 });
